@@ -211,9 +211,9 @@ export const PROJECTS_DATA: ProjectCaseStudy[] = [
     demoUrl: "https://rad-cannoli-c6b3b6.netlify.app/",
     interactiveDemoRoute: "/demo/ikal-chukum",
     dualArchitecture: {
-      badge: "ARQUITECTURA DUAL • SITIO WEB EDITORIAL + WEBAPP COMERCIAL & BODEGA",
+      badge: "ARQUITECTURA DUAL • SITIO WEB EDITORIAL + WEBAPP COMERCIAL & BODEGA (SOLO DEMO)",
       summary:
-        "Separamos la experiencia pública de marca de la operación comercial interna: por fuera, una Página Web Editorial bilingüe (ES/EN) enfocada en arquitectos y propietarios con visor interactivo Seco↔Agua, paleta real de 9 matices, cotizador por sustrato y videos adaptativos PC/Celular; por dentro, una WebApp Privada (app.ikalchukum.com) donde clientes, vendedores y bodegas gestionan cotizaciones en 30s, inventarios y estatus de entregas.",
+        "Separamos la experiencia pública de marca de la operación comercial interna: por fuera, una Página Web Editorial bilingüe (ES/EN) enfocada en arquitectos y propietarios con visor interactivo Seco↔Agua, paleta real de 9 matices, cotizador por sustrato y videos adaptativos PC/Celular; por dentro, una WebApp Privada restringida donde clientes, vendedores y bodegas gestionan cotizaciones en 30s, inventarios y estatus de entregas (disponible aquí únicamente como simulador demo).",
       webPart: {
         title: "1. Sitio Web Editorial Bilingüe (Front-Stage Público)",
         subtitle: "Video Inmersivo, Visor de 9 Matices, Cortina Seco↔Agua, Cotizador MX/USA & Envíos Mundiales",
@@ -228,12 +228,12 @@ export const PROJECTS_DATA: ProjectCaseStudy[] = [
         ],
       },
       appPart: {
-        title: "2. WebApp Privada Comercial & Control de Bodegas (Back-Stage)",
-        subtitle: "app.ikalchukum.com · Cotizador en 30s, Inventarios Mérida/Miami y Estatus de Entregas",
-        url: "https://app.ikalchukum.com",
+        title: "2. WebApp Privada Comercial & Control de Bodegas (Solo Demo)",
+        subtitle: "Entorno Privado Restringido · Cotizador en 30s, Inventarios Mérida/Miami y Estatus de Entregas",
+        url: "/demo/ikal-chukum",
         image: "/images/apps/ikal_webapp_dashboard.png",
         roles: [
-          "Rol Cliente / Distribuidor: Acceso a pedidos, folios de cotización, pagos y estatus de entrega en tiempo real",
+          "Rol Cliente / Distribuidor: Acceso privado a pedidos, folios de cotización, pagos y estatus de entrega en tiempo real",
           "Rol Admin / Bodega (Mérida & Miami): Cotizaciones PDF en 30s, control de stock por SKU y alertas críticas de inventario",
         ],
         highlights: [
@@ -247,12 +247,12 @@ export const PROJECTS_DATA: ProjectCaseStudy[] = [
         {
           title: "Cotizador Web MX/USA → Folio & Pedido en WebApp",
           description:
-            "El cálculo de superficie, sustrato y tono realizado en el sitio público se transfiere directo a WhatsApp o a app.ikalchukum.com para generar el folio comercial formal.",
+            "El cálculo de superficie, sustrato y tono realizado en el sitio público se transfiere directo a WhatsApp o al entorno privado de la WebApp para generar el folio comercial formal.",
         },
         {
           title: "Acceso Exclusivo Clientes & Bodega → Entorno Privado",
           description:
-            "La página pública permanece limpia y veloz para marketing y SEO, mientras la gestión de compras, inventarios y usuarios vive aislada con autenticación segura en la WebApp.",
+            "La página pública permanece limpia y veloz para marketing y SEO, mientras la gestión de compras, inventarios y usuarios vive aislada con autenticación privada en la WebApp.",
         },
         {
           title: "Pedido Aprobado → Inventario & Despacho en Vivo",
@@ -264,9 +264,9 @@ export const PROJECTS_DATA: ProjectCaseStudy[] = [
     clientProblem:
       "IKAL CHUKUM necesitaba elevar su presencia digital pública al nivel de la arquitectura de autor en México y Estados Unidos sin exponer su operación interna, mientras sus asesores requerían eliminar cotizaciones manuales lentas y dar trazabilidad en tiempo real a inventarios y entregas en bodega.",
     solutionOverview:
-      "Diseñamos un ecosistema dual conectado: un Sitio Web Editorial bilingüe con video inmersivo, visor interactivo de 9 matices, cotizador por sustrato y videos adaptativos PC/Celular, sincronizado con la WebApp Privada (app.ikalchukum.com) para cotizaciones en 30 segundos, control de bodegas Mérida/Miami y verificación de estatus de entregas.",
+      "Diseñamos un ecosistema dual conectado: un Sitio Web Editorial bilingüe con video inmersivo, visor interactivo de 9 matices, cotizador por sustrato y videos adaptativos PC/Celular, sincronizado con su WebApp Privada restringida para cotizaciones en 30 segundos, control de bodegas Mérida/Miami y verificación de estatus de entregas.",
     keyFeatures: [
-      "Arquitectura Dual Conectada: Sitio Web Editorial Bilingüe (ES/EN) + WebApp Operativa Privada (app.ikalchukum.com).",
+      "Arquitectura Dual Conectada: Sitio Web Editorial Bilingüe (ES/EN) + WebApp Operativa Privada (mostrada solo como demo).",
       "Visor interactivo Seco↔Agua con lupa macro 4× y catálogo de 9 acabados reales con SKU oficial.",
       "Cotizador paramétrico exacto por sustrato (13–15 m² Tablaroca, 8.5–10 m² Masilla, 4.5–6 m² Albercas) + PDF en 30s.",
       "Sistema de Verificación de Estatus de Entregas y control de inventario multi-bodega (Mérida & Miami).",

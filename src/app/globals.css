@@ -183,4 +183,32 @@ body {
   transform: translateY(-1px) scale(1.01) !important;
 }
 
+.btn-gold-gradient {
+  background: linear-gradient(135deg, #D5B77B 0%, #EAD2A0 55%, #C49E5A 100%) !important;
+  color: #111416 !important;
+  font-weight: 900 !important;
+  box-shadow: 0 0 24px rgba(213, 183, 123, 0.45) !important;
+}
+
+.btn-gold-gradient:hover {
+  background: linear-gradient(135deg, #E7CE99 0%, #F4DFB4 55%, #D5B77B 100%) !important;
+  color: #111416 !important;
+  box-shadow: 0 0 32px rgba(213, 183, 123, 0.7) !important;
+  transform: translateY(-2px) scale(1.02) !important;
+}
+
+.btn-jade-gradient {
+  background: linear-gradient(135deg, #A4BD91 0%, #CBE2B8 52%, #2FA4A9 100%) !important;
+  color: #061513 !important;
+  font-weight: 900 !important;
+  box-shadow: 0 0 24px rgba(164, 189, 145, 0.45) !important;
+}
+
+.btn-jade-gradient:hover {
+  background: linear-gradient(135deg, #B8CFA6 0%, #D9ECCB 52%, #3AC1C7 100%) !important;
+  color: #061513 !important;
+  box-shadow: 0 0 32px rgba(164, 189, 145, 0.7) !important;
+  transform: translateY(-2px) scale(1.02) !important;
+}
+
 

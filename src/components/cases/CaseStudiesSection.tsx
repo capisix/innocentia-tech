@@ -123,7 +123,7 @@ export default function CaseStudiesSection({
     id: "ikal",
     title: "IKAL CHUKUM — BELLEZA ARTESANAL, ALMA MAYA",
     subtitle:
-      "Ecosistema dual bilingüe (🇲🇽 México / 🇺🇸 EE.UU.): Sitio Web Editorial de alto impacto con video inmersivo, visor de 9 matices reales, cotizador paramétrico y logística mundial, integrado con su WebApp Privada operativa (app.ikalchukum.com) para cotizaciones en 30s y control de bodegas Mérida/Miami.",
+      "Ecosistema dual bilingüe (🇲🇽 México / 🇺🇸 EE.UU.): Sitio Web Editorial de alto impacto con video inmersivo, visor de 9 matices reales, cotizador paramétrico y logística mundial, integrado con su WebApp Privada operativa (mostrada solo como demo) para cotizaciones en 30s y control de bodegas Mérida/Miami.",
     image: "/images/apps/ikal_web_live.jpg",
     tag: "DEMO PRINCIPAL • WEB EDITORIAL + WEBAPP BODEGA",
     primaryColor: "#A4BD91",
@@ -139,23 +139,23 @@ export default function CaseStudiesSection({
         "Cotizador paramétrico MX/USA (Tablaroca 13–15 m², Masilla 8.5–10 m², Albercas 4.5–6 m²) + WhatsApp",
         "Videos bilingües adaptativos (PC 16:9 / Celular 9:16), audio-guía de 7 episodios y envíos mundiales",
       ],
-      appTitle: "2. WebApp Privada Operativa & Bodegas (app.ikalchukum.com)",
+      appTitle: "2. WebApp Privada Operativa & Bodegas (Solo Demo)",
       appDesc:
-        "Plataforma privada independiente para clientes, asesores y bodegas (Mérida & Miami) con cotizador PDF en 30s y trazabilidad en vivo.",
+        "Plataforma privada restringida para clientes, asesores y bodegas (Mérida & Miami) con cotizador PDF en 30s y trazabilidad en vivo (exploración segura en simulador demo).",
       appItems: [
         "01 · Cotizador inteligente en 30 segundos con emisión de PDF oficial y folios",
         "02 · Verificación de estatus de entregas en bodega (Preparando / En Ruta / Entregado)",
         "03 · Inventario sincronizado Mérida & Miami con alertas críticas (+38% cierre de ventas)",
       ],
       integrationNote:
-        "El cliente explora acabados y calcula sus kits en el Sitio Web público y, al formalizar compra o iniciar sesión, pasa sin fricción a la WebApp privada de pedidos y bodegas.",
+        "El cliente explora acabados y calcula sus kits en el Sitio Web público y, al formalizar compra o iniciar sesión con credenciales privadas, opera dentro de la WebApp de pedidos y bodegas (disponible aquí solo como demo).",
     },
     clientProblem:
       "IKAL CHUKUM necesitaba una página pública editorial a la altura de la arquitectura de autor en México y EE.UU. sin mezclar paneles internos, y a la vez mantener su WebApp privada para eliminar cotizaciones manuales lentas y dar trazabilidad en tiempo real a inventarios y entregas.",
     solutionOverview:
-      "Construimos una arquitectura dual separada e integrada: Sitio Web Editorial bilingüe con video inmersivo, visor de 9 matices, cotizador por sustrato y videos adaptativos, sincronizado con su WebApp Privada operativa (app.ikalchukum.com) que dispara +38% el cierre de ventas.",
+      "Construimos una arquitectura dual separada e integrada: Sitio Web Editorial bilingüe con video inmersivo, visor de 9 matices, cotizador por sustrato y videos adaptativos, sincronizado con su WebApp Privada operativa (protegida y mostrada aquí solo en demo) que dispara +38% el cierre de ventas.",
     keyFeatures: [
-      "Sitio Web Editorial Bilingüe (ES/EN) + WebApp Privada Operativa (app.ikalchukum.com) conectados.",
+      "Sitio Web Editorial Bilingüe (ES/EN) + WebApp Privada Operativa conectados (entorno interno solo en demo).",
       "Visor interactivo Seco↔Agua con lupa 4× y catálogo oficial de 9 matices reales con código SKU.",
       "Cotizador paramétrico exacto por sustrato (13–15 m² Tablaroca, 8.5–10 m² Masilla, 4.5–6 m² Albercas).",
       "Sistema de Verificación de Estatus de Entregas y control de stock en bodegas Mérida y Miami.",
@@ -541,7 +541,7 @@ export default function CaseStudiesSection({
                     href="https://gleeful-quokka-88fea3.netlify.app/"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="px-6 py-3.5 rounded-2xl bg-gradient-to-r from-[#D5B77B] via-[#f3dfb2] to-[#b7883c] text-[#111416] font-black text-xs uppercase tracking-wider flex items-center gap-2 shadow-[0_0_30px_rgba(213,183,123,0.45)] hover:scale-105 transition-all"
+                    className="btn-gold-gradient px-6 py-3.5 rounded-2xl text-xs uppercase tracking-wider flex items-center gap-2 transition-all"
                   >
                     <span>Probar Web + WebApp en Vivo</span>
                     <ExternalLink className="w-4 h-4" />
@@ -891,7 +891,7 @@ export default function CaseStudiesSection({
                 </div>
 
                 <p className="text-sm sm:text-[15px] text-gray-200 font-light leading-relaxed">
-                  Caso de éxito comprobado en <strong className="text-white font-semibold">Arquitectura Dual Bilingüe (🇲🇽/🇺🇸)</strong>: une una <strong className="text-[#A4BD91]">Página Web Editorial Pública</strong> (con video de fondo comprimido, visor Seco↔Agua, 9 matices reales, cotizador por sustrato y envíos mundiales) con una <strong className="text-amber-300">WebApp Operativa Privada</strong> (<span className="font-mono text-xs">app.ikalchukum.com</span>) que genera cotizaciones en 30s y controla bodegas en Mérida y Miami.
+                  Caso de éxito comprobado en <strong className="text-white font-semibold">Arquitectura Dual Bilingüe (🇲🇽/🇺🇸)</strong>: une una <strong className="text-[#A4BD91]">Página Web Editorial Pública</strong> (con video de fondo comprimido, visor Seco↔Agua, 9 matices reales, cotizador por sustrato y envíos mundiales) con una <strong className="text-amber-300">WebApp Operativa Privada</strong> (acceso restringido · disponible aquí solo como demo interactiva) que genera cotizaciones en 30s y controla bodegas en Mérida y Miami.
                 </p>
 
                 {/* 3 Key Pillars Box */}
@@ -916,7 +916,7 @@ export default function CaseStudiesSection({
                     href="https://rad-cannoli-c6b3b6.netlify.app/"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="px-6 py-3.5 rounded-2xl bg-gradient-to-r from-[#A4BD91] via-[#c7dfb4] to-[#1D8088] text-[#081715] font-black text-xs uppercase tracking-wider flex items-center gap-2 shadow-[0_0_30px_rgba(164,189,145,0.4)] hover:scale-105 transition-all"
+                    className="btn-jade-gradient px-6 py-3.5 rounded-2xl text-xs uppercase tracking-wider flex items-center gap-2 transition-all"
                   >
                     <span>Probar Web Demo en Vivo</span>
                     <ExternalLink className="w-4 h-4" />
@@ -1058,8 +1058,8 @@ export default function CaseStudiesSection({
                             <Smartphone className="w-3 h-3 text-amber-300" />
                             <span>2. WEBAPP PRIVADA</span>
                           </span>
-                          <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-[9px] font-mono font-bold">
-                            ● EN PRODUCCIÓN
+                          <span className="px-2 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-300 text-[9px] font-mono font-bold">
+                            🔒 SOLO DEMO
                           </span>
                         </div>
 
@@ -1073,7 +1073,7 @@ export default function CaseStudiesSection({
                           <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent" />
                           <div className="absolute bottom-2.5 left-2.5 right-2.5 flex items-center justify-between">
                             <span className="text-[10px] font-mono font-bold text-white bg-black/80 px-2.5 py-0.5 rounded-md border border-amber-400/40">
-                              app.ikalchukum.com
+                              Entorno Privado (Demo)
                             </span>
                             <span className="text-[9px] font-mono text-amber-300 bg-black/80 px-2 py-0.5 rounded">
                               Mérida &amp; Miami
@@ -1163,10 +1163,10 @@ export default function CaseStudiesSection({
                       </div>
                       <div className="space-y-2.5 text-xs text-gray-200">
                         <span className="text-[10px] font-mono font-bold text-[#A4BD91] uppercase block">
-                          MÓDULOS PRIVADOS EN APP.IKALCHUKUM.COM
+                          MÓDULOS INTERNOS DE LA WEBAPP PRIVADA (VISTA DEMO)
                         </span>
                         <p className="text-gray-300 leading-relaxed">
-                          Cuando un cliente, distribuidor o asesor ingresa para comprar o gestionar pedidos, accede al entorno privado aislado de la página pública:
+                          El acceso real es privado y exclusivo para clientes y bodegas de IKAL; en Innocentia mostramos su funcionamiento únicamente en modo simulador demo:
                         </p>
                         <ul className="space-y-1.5 font-mono text-[11px]">
                           <li>✓ 01 · Cotizador Inteligente con PDF Oficial en 30s</li>

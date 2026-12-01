@@ -3976,16 +3976,6 @@
     --tw-gradient-via-stops: var(--tw-gradient-position), var(--tw-gradient-from) var(--tw-gradient-from-position), var(--tw-gradient-via) var(--tw-gradient-via-position), var(--tw-gradient-to) var(--tw-gradient-to-position);
     --tw-gradient-stops: var(--tw-gradient-via-stops);
   }
-  .via-\[\#c7dfb4\] {
-    --tw-gradient-via: #c7dfb4;
-    --tw-gradient-via-stops: var(--tw-gradient-position), var(--tw-gradient-from) var(--tw-gradient-from-position), var(--tw-gradient-via) var(--tw-gradient-via-position), var(--tw-gradient-to) var(--tw-gradient-to-position);
-    --tw-gradient-stops: var(--tw-gradient-via-stops);
-  }
-  .via-\[\#f3dfb2\] {
-    --tw-gradient-via: #f3dfb2;
-    --tw-gradient-via-stops: var(--tw-gradient-position), var(--tw-gradient-from) var(--tw-gradient-from-position), var(--tw-gradient-via) var(--tw-gradient-via-position), var(--tw-gradient-to) var(--tw-gradient-to-position);
-    --tw-gradient-stops: var(--tw-gradient-via-stops);
-  }
   .via-amber-300 {
     --tw-gradient-via: var(--color-amber-300);
     --tw-gradient-via-stops: var(--tw-gradient-position), var(--tw-gradient-from) var(--tw-gradient-from-position), var(--tw-gradient-via) var(--tw-gradient-via-position), var(--tw-gradient-to) var(--tw-gradient-to-position);
@@ -4406,10 +4396,6 @@
   }
   .to-\[\#D5B77B\] {
     --tw-gradient-to: #D5B77B;
-    --tw-gradient-stops: var(--tw-gradient-via-stops, var(--tw-gradient-position), var(--tw-gradient-from) var(--tw-gradient-from-position), var(--tw-gradient-to) var(--tw-gradient-to-position));
-  }
-  .to-\[\#E5C992\] {
-    --tw-gradient-to: #E5C992;
     --tw-gradient-stops: var(--tw-gradient-via-stops, var(--tw-gradient-position), var(--tw-gradient-from) var(--tw-gradient-from-position), var(--tw-gradient-to) var(--tw-gradient-to-position));
   }
   .to-\[\#FAE3D1\]\/15 {
@@ -6151,16 +6137,8 @@
     --tw-shadow: 0 0 30px var(--tw-shadow-color, rgba(99,102,241,0.5));
     box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
   }
-  .shadow-\[0_0_30px_rgba\(164\,189\,145\,0\.4\)\] {
-    --tw-shadow: 0 0 30px var(--tw-shadow-color, rgba(164,189,145,0.4));
-    box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
-  }
   .shadow-\[0_0_30px_rgba\(168\,85\,247\,0\.15\)\] {
     --tw-shadow: 0 0 30px var(--tw-shadow-color, rgba(168,85,247,0.15));
-    box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
-  }
-  .shadow-\[0_0_30px_rgba\(213\,183\,123\,0\.45\)\] {
-    --tw-shadow: 0 0 30px var(--tw-shadow-color, rgba(213,183,123,0.45));
     box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
   }
   .shadow-\[0_0_30px_rgba\(232\,117\,18\,0\.5\)\] {
@@ -10639,6 +10617,30 @@ body {
   color: #FFFFFF !important;
   box-shadow: 0 0 25px rgba(16, 185, 129, 0.4) !important;
   transform: translateY(-1px) scale(1.01) !important;
+}
+.btn-gold-gradient {
+  background: linear-gradient(135deg, #D5B77B 0%, #EAD2A0 55%, #C49E5A 100%) !important;
+  color: #111416 !important;
+  font-weight: 900 !important;
+  box-shadow: 0 0 24px rgba(213, 183, 123, 0.45) !important;
+}
+.btn-gold-gradient:hover {
+  background: linear-gradient(135deg, #E7CE99 0%, #F4DFB4 55%, #D5B77B 100%) !important;
+  color: #111416 !important;
+  box-shadow: 0 0 32px rgba(213, 183, 123, 0.7) !important;
+  transform: translateY(-2px) scale(1.02) !important;
+}
+.btn-jade-gradient {
+  background: linear-gradient(135deg, #A4BD91 0%, #CBE2B8 52%, #2FA4A9 100%) !important;
+  color: #061513 !important;
+  font-weight: 900 !important;
+  box-shadow: 0 0 24px rgba(164, 189, 145, 0.45) !important;
+}
+.btn-jade-gradient:hover {
+  background: linear-gradient(135deg, #B8CFA6 0%, #D9ECCB 52%, #3AC1C7 100%) !important;
+  color: #061513 !important;
+  box-shadow: 0 0 32px rgba(164, 189, 145, 0.7) !important;
+  transform: translateY(-2px) scale(1.02) !important;
 }
 @property --tw-translate-x {
   syntax: "*";

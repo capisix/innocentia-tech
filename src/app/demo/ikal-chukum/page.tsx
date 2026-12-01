@@ -81,7 +81,6 @@ export default function IkalChukumDualDemoPage() {
   ]);
 
   const liveWebUrl = "https://rad-cannoli-c6b3b6.netlify.app/";
-  const liveAppUrl = "https://app.ikalchukum.com";
 
   const selectedSub = SUBSTRATES.find((s) => s.id === substrateId) || SUBSTRATES[0];
   const selectedTone = TONES.find((t) => t.sku === toneSku) || TONES[0];
@@ -122,14 +121,14 @@ export default function IkalChukumDualDemoPage() {
       webAction: "Arquitecto calcula 60 m² en Tablaroca (13–15 m²/kit) en el Sitio Web",
       badge: "COTIZADOR WEB → WEBAPP",
       appReaction:
-        "El sistema dosifica automáticamente 5 Kits (15 sacos de 20 kg + 100 L de Agua de Chukum) y envía los datos listos a WhatsApp o a app.ikalchukum.com para emitir folio y PDF en 30 segundos.",
+        "El sistema dosifica automáticamente 5 Kits (15 sacos de 20 kg + 100 L de Agua de Chukum) y envía los datos listos a WhatsApp o a la WebApp privada para emitir folio y PDF en 30 segundos.",
     },
     {
       id: "bridge_access",
-      webAction: "Cliente o distribuidor hace clic en 'Ingresar a la App / Pedidos'",
+      webAction: "Cliente o distribuidor solicita acceso al entorno privado de pedidos",
       badge: "AISLAMIENTO PÚBLICO / PRIVADO",
       appReaction:
-        "La página pública ikalchukum.com permanece 100% editorial y libre de paneles internos; al iniciar sesión se abre la WebApp privada con roles de Cliente, Asesor y Bodega.",
+        "La página pública permanece 100% editorial y libre de paneles internos; la operación real de pedidos y bodegas vive aislada con acceso exclusivo (aquí se muestra solo en modo simulador demo).",
     },
     {
       id: "bridge_warehouse",
@@ -161,7 +160,7 @@ export default function IkalChukumDualDemoPage() {
     },
     {
       title: "WebApp Operativa & Control de Bodegas",
-      category: "Back-Stage · app.ikalchukum.com",
+      category: "Back-Stage · Acceso Privado (Demo)",
       spec: "Cotizador 30s + Mérida & Miami",
       image: "/images/apps/ikal_webapp_dashboard.png",
     },
@@ -303,7 +302,7 @@ export default function IkalChukumDualDemoPage() {
                 <p className="text-sm sm:text-base text-gray-300 font-light leading-relaxed">
                   Un ecosistema real en producción diseñado por Innocentia Tech: por fuera, una{" "}
                   <strong className="text-white">Página Web Editorial pública</strong> (español e inglés) con video comprimido sin audio, visor Seco↔Agua, 9 matices reales con SKU, cotizador paramétrico y logística mundial; por dentro, una{" "}
-                  <strong className="text-amber-300">WebApp Privada (app.ikalchukum.com)</strong> donde clientes, asesores y bodegas en Mérida y Miami emiten cotizaciones en 30 segundos y verifican estatus de entregas (+38% cierre de ventas).
+                  <strong className="text-amber-300">WebApp Privada restringida</strong> (mostrada aquí exclusivamente en modo demo) donde clientes, asesores y bodegas en Mérida y Miami emiten cotizaciones en 30 segundos y verifican estatus de entregas (+38% cierre de ventas).
                 </p>
 
                 <div className="flex flex-wrap items-center gap-3 pt-2">
@@ -366,7 +365,7 @@ export default function IkalChukumDualDemoPage() {
                     WebApp Ventas &amp; Bodega
                   </strong>
                   <span className="text-[11px] text-gray-400 block">
-                    app.ikalchukum.com · PDF 30s, folios, inventario Mérida &amp; Miami.
+                    Entorno Privado (Solo Demo) · PDF 30s, folios, inventario Mérida &amp; Miami.
                   </span>
                 </div>
               </div>
@@ -397,7 +396,7 @@ export default function IkalChukumDualDemoPage() {
                     <span className="px-3 py-1 rounded-full bg-[#A4BD91]/20 border border-[#A4BD91]/50 text-[#A4BD91] text-[10px] font-mono font-bold uppercase">
                       🌐 1. SITIO WEB PÚBLICO
                     </span>
-                    <span className="text-[11px] font-mono text-gray-400">ikalchukum.com</span>
+                    <span className="text-[11px] font-mono text-gray-400">Sitio Web Demo</span>
                   </div>
 
                   <div>
@@ -492,8 +491,8 @@ export default function IkalChukumDualDemoPage() {
                     <span className="px-3 py-1 rounded-full bg-amber-500/20 border border-amber-400/50 text-amber-300 text-[10px] font-mono font-bold uppercase">
                       📦 2. WEBAPP OPERATIVA PRIVADA
                     </span>
-                    <span className="text-[11px] font-mono text-emerald-400">
-                      ● app.ikalchukum.com
+                    <span className="text-[11px] font-mono text-amber-300">
+                      🔒 Acceso Privado · Solo Demo
                     </span>
                   </div>
 
@@ -546,22 +545,17 @@ export default function IkalChukumDualDemoPage() {
                   </div>
                 </div>
 
-                <div className="pt-4 border-t border-white/10 flex flex-wrap gap-2">
+                <div className="pt-4 border-t border-white/10 flex flex-wrap items-center gap-2">
                   <button
                     type="button"
                     onClick={() => setViewMode("webapp_simulator")}
                     className="flex-1 py-3 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 text-black font-mono font-black text-xs uppercase tracking-wider transition-all cursor-pointer shadow-lg"
                   >
-                    Abrir Simulador →
+                    Probar Simulador Demo de la WebApp →
                   </button>
-                  <a
-                    href={liveAppUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="px-4 py-3 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-white font-mono font-bold text-xs uppercase"
-                  >
-                    Ir a App ↗
-                  </a>
+                  <span className="px-3.5 py-3 rounded-xl bg-white/5 border border-white/15 text-gray-300 font-mono font-bold text-[10px] uppercase">
+                    🔒 App Real Privada
+                  </span>
                 </div>
               </div>
             </div>
@@ -771,7 +765,7 @@ export default function IkalChukumDualDemoPage() {
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3">
                 <div>
                   <span className="text-[10px] font-mono font-bold text-amber-300 uppercase block">
-                    2. PANEL OPERATIVO PRIVADO · APP.IKALCHUKUM.COM
+                    2. PANEL OPERATIVO PRIVADO · SIMULADOR DEMO
                   </span>
                   <h3 className="text-lg font-black text-white">
                     {role === "bodega"
@@ -825,16 +819,14 @@ export default function IkalChukumDualDemoPage() {
               <div className="pt-2 border-t border-white/10 flex flex-wrap items-center justify-between gap-3">
                 <span className="text-xs font-mono text-gray-400 flex items-center gap-1.5">
                   <ShieldCheck className="w-4 h-4 text-[#A4BD91]" />
-                  <span>Datos aislados de la web pública · Acceso por usuario</span>
+                  <span>App real de acceso restringido · Entorno mostrado exclusivamente en modo demo</span>
                 </span>
-                <a
-                  href={liveAppUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
+                <Link
+                  href="/crear-proyecto"
                   className="px-4 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500 text-amber-300 hover:text-black border border-amber-400/50 text-xs font-mono font-bold transition-all"
                 >
-                  Abrir app.ikalchukum.com ↗
-                </a>
+                  Cotizar Ecosistema Similar →
+                </Link>
               </div>
             </div>
           </div>
@@ -864,14 +856,13 @@ export default function IkalChukumDualDemoPage() {
               >
                 Abrir en Pestaña Nueva ↗
               </a>
-              <a
-                href={liveAppUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="px-4 py-2 rounded-xl bg-white/10 border border-white/15 text-white font-mono font-bold text-xs uppercase"
+              <button
+                type="button"
+                onClick={() => setViewMode("webapp_simulator")}
+                className="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-white font-mono font-bold text-xs uppercase cursor-pointer"
               >
-                Abrir WebApp ↗
-              </a>
+                Ver Simulador WebApp (Demo) →
+              </button>
             </div>
           </div>
 

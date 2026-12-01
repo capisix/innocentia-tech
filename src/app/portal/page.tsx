@@ -755,7 +755,7 @@ function PortalMainContent() {
       devopsLead: "Iván Castillo (CEO)",
       status: "En Producción",
       progress: 100,
-      currentSprint: "Arquitectura Dual MX/USA Activa: Sitio Web Editorial (9 matices, Seco↔Agua, Cotizador) + WebApp Bodegas (app.ikalchukum.com)",
+      currentSprint: "Arquitectura Dual MX/USA Activa: Sitio Web Editorial (9 matices, Seco↔Agua, Cotizador) + WebApp Privada de Bodegas (Demo)",
       budget: 145000,
       paidAmount: 145000,
       targetDate: "En Operación",

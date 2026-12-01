@@ -128,7 +128,7 @@ export default function ProyectosIndexPage() {
                                 : "border-[#C3A2D6]/60 text-[#C3A2D6]"
                             }`}
                           >
-                            📱 2. WEBAPP PRIVADA
+                            {isIkal ? "🔒 2. WEBAPP PRIVADA (DEMO)" : "📱 2. WEBAPP PRIVADA"}
                           </span>
                         </div>
                         <div className="absolute top-3 right-3 z-10">
@@ -275,10 +275,8 @@ export default function ProyectosIndexPage() {
                     {p.interactiveDemoRoute && (
                       <Link
                         href={p.interactiveDemoRoute}
-                        className={`px-4 py-2.5 rounded-full hover:brightness-110 inline-flex items-center gap-1.5 text-xs font-mono font-black transition-all shadow-lg ${
-                          isIkal
-                            ? "bg-gradient-to-r from-[#A4BD91] via-[#c7dfb4] to-[#1D8088] text-[#081715]"
-                            : "bg-gradient-to-r from-[#D5B77B] to-[#E5C992] text-[#111416]"
+                        className={`px-5 py-2.5 rounded-full inline-flex items-center gap-1.5 text-xs font-mono font-black transition-all ${
+                          isIkal ? "btn-jade-gradient" : "btn-gold-gradient"
                         }`}
                       >
                         <span>Explorar Demo Web + WebApp</span>
@@ -292,7 +290,7 @@ export default function ProyectosIndexPage() {
                         rel="noopener noreferrer"
                         className="px-4 py-2.5 rounded-full bg-white/[0.06] hover:bg-white/[0.12] border border-white/15 text-xs font-mono font-bold text-white transition-all"
                       >
-                        Abrir Sitio Real ↗
+                        {isIkal ? "Abrir Web Demo ↗" : "Abrir Sitio Real ↗"}
                       </a>
                     )}
                     <Link
