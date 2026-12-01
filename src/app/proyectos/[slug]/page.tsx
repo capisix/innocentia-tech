@@ -200,10 +200,24 @@ export default async function ProjectDetailPage({ params }: PageProps) {
         </header>
 
         {/* Dual Architecture Section (Web Pública + WebApp Privada que se integran) */}
-        {project.dualArchitecture && (
-          <section className="p-6 sm:p-9 rounded-[32px] bg-gradient-to-br from-[#16121c] via-[#0b0d10] to-[#102019] border border-[#D5B77B]/40 space-y-8 shadow-2xl">
+        {project.dualArchitecture && (() => {
+          const isIkal = project.slug === "ikal-chukum";
+          return (
+          <section
+            className={`p-6 sm:p-9 rounded-[32px] border space-y-8 shadow-2xl ${
+              isIkal
+                ? "bg-gradient-to-br from-[#0b1f1c] via-[#0a1312] to-[#162317] border-[#A4BD91]/45"
+                : "bg-gradient-to-br from-[#16121c] via-[#0b0d10] to-[#102019] border-[#D5B77B]/40"
+            }`}
+          >
             <div className="space-y-3">
-              <span className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#D5B77B]/20 border border-[#D5B77B]/50 text-[11px] font-mono font-bold text-[#D5B77B] uppercase">
+              <span
+                className={`inline-flex items-center gap-2 px-3.5 py-1 rounded-full border text-[11px] font-mono font-bold uppercase ${
+                  isIkal
+                    ? "bg-[#A4BD91]/20 border-[#A4BD91]/50 text-[#A4BD91]"
+                    : "bg-[#D5B77B]/20 border-[#D5B77B]/50 text-[#D5B77B]"
+                }`}
+              >
                 <Sparkles className="w-3.5 h-3.5" />
                 <span>{project.dualArchitecture.badge}</span>
               </span>
@@ -217,10 +231,20 @@ export default async function ProjectDetailPage({ params }: PageProps) {
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
               {/* 1. Web Part */}
-              <div className="p-6 rounded-3xl bg-black/60 border border-[#D5B77B]/35 space-y-4 flex flex-col justify-between">
+              <div
+                className={`p-6 rounded-3xl bg-black/60 border space-y-4 flex flex-col justify-between ${
+                  isIkal ? "border-[#A4BD91]/40" : "border-[#D5B77B]/35"
+                }`}
+              >
                 <div className="space-y-4">
                   <div className="flex items-center justify-between">
-                    <span className="px-3 py-1 rounded-full bg-[#D5B77B]/20 text-[#D5B77B] border border-[#D5B77B]/40 text-[10px] font-mono font-bold uppercase">
+                    <span
+                      className={`px-3 py-1 rounded-full border text-[10px] font-mono font-bold uppercase ${
+                        isIkal
+                          ? "bg-[#A4BD91]/20 text-[#A4BD91] border-[#A4BD91]/40"
+                          : "bg-[#D5B77B]/20 text-[#D5B77B] border-[#D5B77B]/40"
+                      }`}
+                    >
                       🌐 ENTORNO 1 • SITIO WEB PÚBLICO
                     </span>
                     <span className="text-[11px] font-mono text-gray-400">Front-Stage Editorial</span>
@@ -240,7 +264,9 @@ export default async function ProjectDetailPage({ params }: PageProps) {
                   <ul className="space-y-2 pt-1">
                     {project.dualArchitecture.webPart.highlights.map((h, idx) => (
                       <li key={idx} className="flex items-start gap-2 text-xs text-gray-200">
-                        <CheckCircle2 className="w-4 h-4 text-[#D5B77B] shrink-0 mt-0.5" />
+                        <CheckCircle2
+                          className={`w-4 h-4 shrink-0 mt-0.5 ${isIkal ? "text-[#A4BD91]" : "text-[#D5B77B]"}`}
+                        />
                         <span>{h}</span>
                       </li>
                     ))}
@@ -251,20 +277,34 @@ export default async function ProjectDetailPage({ params }: PageProps) {
                   href={project.dualArchitecture.webPart.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="mt-4 w-full py-3 rounded-xl bg-[#D5B77B]/20 hover:bg-[#D5B77B] text-[#D5B77B] hover:text-black border border-[#D5B77B]/50 font-mono font-bold text-xs uppercase text-center transition-all block"
+                  className={`mt-4 w-full py-3 rounded-xl border font-mono font-bold text-xs uppercase text-center transition-all block ${
+                    isIkal
+                      ? "bg-[#A4BD91]/20 hover:bg-[#A4BD91] text-[#A4BD91] hover:text-[#081715] border-[#A4BD91]/50"
+                      : "bg-[#D5B77B]/20 hover:bg-[#D5B77B] text-[#D5B77B] hover:text-black border-[#D5B77B]/50"
+                  }`}
                 >
                   Abrir Página Web Pública →
                 </a>
               </div>
 
               {/* 2. WebApp Part */}
-              <div className="p-6 rounded-3xl bg-black/60 border border-purple-400/35 space-y-4 flex flex-col justify-between">
+              <div
+                className={`p-6 rounded-3xl bg-black/60 border space-y-4 flex flex-col justify-between ${
+                  isIkal ? "border-amber-400/40" : "border-purple-400/35"
+                }`}
+              >
                 <div className="space-y-4">
                   <div className="flex items-center justify-between">
-                    <span className="px-3 py-1 rounded-full bg-purple-500/20 text-purple-300 border border-purple-400/40 text-[10px] font-mono font-bold uppercase">
+                    <span
+                      className={`px-3 py-1 rounded-full border text-[10px] font-mono font-bold uppercase ${
+                        isIkal
+                          ? "bg-amber-500/20 text-amber-300 border-amber-400/40"
+                          : "bg-purple-500/20 text-purple-300 border-purple-400/40"
+                      }`}
+                    >
                       📱 ENTORNO 2 • WEBAPP PRIVADA
                     </span>
-                    <span className="text-[11px] font-mono text-emerald-400">● Alumna &amp; Coach</span>
+                    <span className="text-[11px] font-mono text-emerald-400">● {project.stats}</span>
                   </div>
                   <h3 className="text-xl font-black text-white">{project.dualArchitecture.appPart.title}</h3>
                   <p className="text-xs text-gray-300 font-mono">{project.dualArchitecture.appPart.subtitle}</p>
@@ -274,13 +314,20 @@ export default async function ProjectDetailPage({ params }: PageProps) {
                       src={project.dualArchitecture.appPart.image}
                       alt={project.dualArchitecture.appPart.title}
                       fill
-                      className="object-cover"
+                      className="object-cover object-top"
                     />
                   </div>
 
                   <div className="space-y-1.5">
                     {project.dualArchitecture.appPart.roles.map((r, idx) => (
-                      <div key={idx} className="px-3 py-1.5 rounded-xl bg-purple-950/40 border border-purple-500/30 text-[11px] font-mono text-purple-200">
+                      <div
+                        key={idx}
+                        className={`px-3 py-1.5 rounded-xl border text-[11px] font-mono ${
+                          isIkal
+                            ? "bg-amber-950/35 border-amber-500/30 text-amber-200"
+                            : "bg-purple-950/40 border-purple-500/30 text-purple-200"
+                        }`}
+                      >
                         {r}
                       </div>
                     ))}
@@ -289,7 +336,9 @@ export default async function ProjectDetailPage({ params }: PageProps) {
                   <ul className="space-y-2 pt-1">
                     {project.dualArchitecture.appPart.highlights.map((h, idx) => (
                       <li key={idx} className="flex items-start gap-2 text-xs text-gray-200">
-                        <CheckCircle2 className="w-4 h-4 text-purple-400 shrink-0 mt-0.5" />
+                        <CheckCircle2
+                          className={`w-4 h-4 shrink-0 mt-0.5 ${isIkal ? "text-amber-300" : "text-purple-400"}`}
+                        />
                         <span>{h}</span>
                       </li>
                     ))}
@@ -299,7 +348,11 @@ export default async function ProjectDetailPage({ params }: PageProps) {
                 {project.interactiveDemoRoute ? (
                   <Link
                     href={project.interactiveDemoRoute}
-                    className="mt-4 w-full py-3 rounded-xl bg-purple-500/25 hover:bg-purple-500 text-purple-200 hover:text-white border border-purple-400/50 font-mono font-bold text-xs uppercase text-center transition-all block"
+                    className={`mt-4 w-full py-3 rounded-xl border font-mono font-bold text-xs uppercase text-center transition-all block ${
+                      isIkal
+                        ? "bg-amber-500/25 hover:bg-amber-500 text-amber-200 hover:text-black border-amber-400/50"
+                        : "bg-purple-500/25 hover:bg-purple-500 text-purple-200 hover:text-white border-purple-400/50"
+                    }`}
                   >
                     Probar Simulador de la WebApp Privada →
                   </Link>
@@ -308,7 +361,11 @@ export default async function ProjectDetailPage({ params }: PageProps) {
                     href={project.dualArchitecture.appPart.url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="mt-4 w-full py-3 rounded-xl bg-purple-500/25 hover:bg-purple-500 text-purple-200 hover:text-white border border-purple-400/50 font-mono font-bold text-xs uppercase text-center transition-all block"
+                    className={`mt-4 w-full py-3 rounded-xl border font-mono font-bold text-xs uppercase text-center transition-all block ${
+                      isIkal
+                        ? "bg-amber-500/25 hover:bg-amber-500 text-amber-200 hover:text-black border-amber-400/50"
+                        : "bg-purple-500/25 hover:bg-purple-500 text-purple-200 hover:text-white border-purple-400/50"
+                    }`}
                   >
                     Abrir WebApp Privada →
                   </a>
@@ -331,7 +388,8 @@ export default async function ProjectDetailPage({ params }: PageProps) {
               </div>
             </div>
           </section>
-        )}
+          );
+        })()}
 
         {/* Impact ROI Metrics 3-Column */}
         <section aria-labelledby="roi-section" className="space-y-4">

@@ -193,6 +193,139 @@ export const PROJECTS_DATA: ProjectCaseStudy[] = [
     ],
   },
   {
+    slug: "ikal-chukum",
+    id: "chukum",
+    title: "IKAL CHUKUM • Web & WebApp",
+    subtitle:
+      "Ecosistema dual bilingüe (🇲🇽 México / 🇺🇸 EE.UU.) para acabados minerales con chukum: Sitio Web Editorial de alto impacto con video inmersivo, visor interactivo de 9 matices, cotizador paramétrico y logística mundial, conectado en tiempo real con su WebApp Privada operativa para ventas, folios e inventarios en bodega Mérida y Miami.",
+    headline:
+      "IKAL CHUKUM — Belleza Artesanal, Alma Maya: Sitio Web Editorial Bilingüe + WebApp Operativa de Cotizaciones y Bodegas",
+    image: "/images/apps/ikal_web_live.jpg",
+    tag: "WEB PÚBLICA + WEBAPP OPERATIVA INTEGRADA",
+    stats: "+38% Cierre de Ventas",
+    category: "Arquitectura, Acabados Minerales & Logística B2B",
+    location: "Mérida, Yucatán & Miami, FL (Envíos Mundiales)",
+    primaryColor: "#A4BD91",
+    badgeColor: "#1D8088",
+    isFlagship: true,
+    demoUrl: "https://rad-cannoli-c6b3b6.netlify.app/",
+    interactiveDemoRoute: "/demo/ikal-chukum",
+    dualArchitecture: {
+      badge: "ARQUITECTURA DUAL • SITIO WEB EDITORIAL + WEBAPP COMERCIAL & BODEGA",
+      summary:
+        "Separamos la experiencia pública de marca de la operación comercial interna: por fuera, una Página Web Editorial bilingüe (ES/EN) enfocada en arquitectos y propietarios con visor interactivo Seco↔Agua, paleta real de 9 matices, cotizador por sustrato y videos adaptativos PC/Celular; por dentro, una WebApp Privada (app.ikalchukum.com) donde clientes, vendedores y bodegas gestionan cotizaciones en 30s, inventarios y estatus de entregas.",
+      webPart: {
+        title: "1. Sitio Web Editorial Bilingüe (Front-Stage Público)",
+        subtitle: "Video Inmersivo, Visor de 9 Matices, Cortina Seco↔Agua, Cotizador MX/USA & Envíos Mundiales",
+        url: "https://rad-cannoli-c6b3b6.netlify.app/",
+        image: "/images/apps/ikal_web_live.jpg",
+        highlights: [
+          "Portada editorial con video comprimido sin audio, velo verde traslúcido y barra superior cristalina.",
+          "Visor sensorial interactivo Seco↔Agua con lupa macro 4× y luz solar + catálogo de 9 tonos con SKU individual (KIT-NAT-001 a KIT-TRA-009).",
+          "Cotizador paramétrico MX/USA calibrado por sustrato (Tablaroca 13–15 m², Masilla 8.5–10 m², Revoco y Alberca 4.5–6 m²) con enlace directo a WhatsApp.",
+          "Videoteca y Manual de Aplicación bilingüe con adaptación automática horizontal (PC 16:9) y vertical (Celular 9:16), más audio-guía de 7 episodios.",
+          "Apartado de exportación mundial (MX) / envíos a todo EE.UU. (USA), Archivo Vivo comunitario y Aviso de Privacidad LFPDPPP.",
+        ],
+      },
+      appPart: {
+        title: "2. WebApp Privada Comercial & Control de Bodegas (Back-Stage)",
+        subtitle: "app.ikalchukum.com · Cotizador en 30s, Inventarios Mérida/Miami y Estatus de Entregas",
+        url: "https://app.ikalchukum.com",
+        image: "/images/apps/ikal_webapp_dashboard.png",
+        roles: [
+          "Rol Cliente / Distribuidor: Acceso a pedidos, folios de cotización, pagos y estatus de entrega en tiempo real",
+          "Rol Admin / Bodega (Mérida & Miami): Cotizaciones PDF en 30s, control de stock por SKU y alertas críticas de inventario",
+        ],
+        highlights: [
+          "01 · Cotizador Inteligente en 30 Segundos: Cálculo exacto de kits, sacos de 20 kg, bidones de Agua de Chukum, IKAL BOND y fletes.",
+          "02 · Verificación de Estatus de Entregas: Trazabilidad en vivo (En preparación → En Bodega → En Ruta → Entregado).",
+          "03 · Control de Inventarios Multi-Bodega: Stock sincronizado entre planta Mérida y bodega Miami (8357 NW 68ST, FL 33166).",
+          "04 · Alertas & Bitácora Operativa: Notificaciones automáticas por WhatsApp y tablero ejecutivo con +38% de incremento en cierre de ventas.",
+        ],
+      },
+      integrationBridges: [
+        {
+          title: "Cotizador Web MX/USA → Folio & Pedido en WebApp",
+          description:
+            "El cálculo de superficie, sustrato y tono realizado en el sitio público se transfiere directo a WhatsApp o a app.ikalchukum.com para generar el folio comercial formal.",
+        },
+        {
+          title: "Acceso Exclusivo Clientes & Bodega → Entorno Privado",
+          description:
+            "La página pública permanece limpia y veloz para marketing y SEO, mientras la gestión de compras, inventarios y usuarios vive aislada con autenticación segura en la WebApp.",
+        },
+        {
+          title: "Pedido Aprobado → Inventario & Despacho en Vivo",
+          description:
+            "Cada orden confirmada actualiza el inventario de sacos y bidones en Mérida/Miami y dispara alertas de estatus de entrega al cliente y a logística.",
+        },
+      ],
+    },
+    clientProblem:
+      "IKAL CHUKUM necesitaba elevar su presencia digital pública al nivel de la arquitectura de autor en México y Estados Unidos sin exponer su operación interna, mientras sus asesores requerían eliminar cotizaciones manuales lentas y dar trazabilidad en tiempo real a inventarios y entregas en bodega.",
+    solutionOverview:
+      "Diseñamos un ecosistema dual conectado: un Sitio Web Editorial bilingüe con video inmersivo, visor interactivo de 9 matices, cotizador por sustrato y videos adaptativos PC/Celular, sincronizado con la WebApp Privada (app.ikalchukum.com) para cotizaciones en 30 segundos, control de bodegas Mérida/Miami y verificación de estatus de entregas.",
+    keyFeatures: [
+      "Arquitectura Dual Conectada: Sitio Web Editorial Bilingüe (ES/EN) + WebApp Operativa Privada (app.ikalchukum.com).",
+      "Visor interactivo Seco↔Agua con lupa macro 4× y catálogo de 9 acabados reales con SKU oficial.",
+      "Cotizador paramétrico exacto por sustrato (13–15 m² Tablaroca, 8.5–10 m² Masilla, 4.5–6 m² Albercas) + PDF en 30s.",
+      "Sistema de Verificación de Estatus de Entregas y control de inventario multi-bodega (Mérida & Miami).",
+      "Videos bilingües adaptativos (PC 16:9 / Celular 9:16), audio-guía de 7 pasos e integración directa con WhatsApp.",
+    ],
+    costSavings: [
+      {
+        stat: "+38%",
+        label: "Cierre de Ventas",
+        description: "Incremento comprobado al cotizar en 30 segundos y conectar el sitio web directo a ventas.",
+      },
+      {
+        stat: "2 en 1",
+        label: "Web + WebApp Dual",
+        description: "Sitio editorial bilingüe MX/USA separado de la plataforma operativa privada de pedidos y bodegas.",
+      },
+      {
+        stat: "100%",
+        label: "Control de Bodega",
+        description: "Verificación exacta de folios, salidas de almacén y stock en Mérida y Miami.",
+      },
+    ],
+    processAutomation: [
+      "Cálculo automático de kits, sacos de polvo fino, litros de Agua de Chukum y promotor IKAL BOND sin errores manuales.",
+      "Actualización automática del inventario en bodega al confirmar cada cotización o pedido.",
+      "Envío directo de cotizaciones y alertas de entrega por WhatsApp en 1 clic.",
+    ],
+    designAdvantages: [
+      "Dirección de arte orgánica inspirada en el chukum y los cenotes (Verde Cenote #1D8088, Jade #A4BD91 y Caliza #F5F1E6).",
+      "Video de fondo optimizado de 869 MB a 11.9 MB sin audio con velo verde traslúcido y máxima legibilidad.",
+      "Adaptación automática de videos horizontales para escritorio y verticales para celular en español e inglés.",
+    ],
+    techStack: [
+      "Web Editorial + WebApp Dual",
+      "Next.js / Node.js API",
+      "Bilingual MX/USA Engine",
+      "WhatsApp Business Flow",
+      "Multi-Warehouse Inventory",
+      "Netlify & Cloud Edge",
+    ],
+    metaTitle: "IKAL CHUKUM • Sitio Web Editorial Bilingüe + WebApp de Ventas & Bodega | Innocentia Tech",
+    metaDescription:
+      "Caso de éxito IKAL CHUKUM: arquitectura dual con sitio web editorial bilingüe MX/USA, visor interactivo de 9 matices y WebApp privada con cotizador en 30s y control de bodegas.",
+    keywords: [
+      "ikal chukum web y webapp",
+      "cotizador inteligente materiales construccion",
+      "sistema control de bodegas merida miami",
+      "desarrollo web editorial y webapp innocentia tech",
+    ],
+    clientIndustry: "Arquitectura, Acabados Minerales & Distribución Internacional",
+    deliverables: [
+      "Sitio Web Editorial Bilingüe (MX / USA)",
+      "WebApp Operativa de Ventas & Bodegas",
+      "Cotizador Paramétrico & PDF en 30s",
+      "Visor Interactivo de 9 Matices & Seco↔Agua",
+      "Videoteca Adaptativa PC / Celular + Audio-Guía",
+    ],
+  },
+  {
     slug: "experience-safely",
     id: "safely",
     title: "Experience Safely",
@@ -248,62 +381,6 @@ export const PROJECTS_DATA: ProjectCaseStudy[] = [
     keywords: ["sistema de reservas cancun", "venta boletos qr yucatan", "software turismo riviera maya", "plataforma de tours merida"],
     clientIndustry: "Turismo de Experiencias, Hospitalidad & Eventos",
     deliverables: ["Motor de Reservas Web", "Generador de Boletos QR", "Pasarela de Cobro Stripe", "App de Validación en Taquilla"],
-  },
-  {
-    slug: "ikal-chukum",
-    id: "chukum",
-    title: "Ikal Chukum",
-    subtitle: "Solución integral de ventas, cotizaciones en tiempo real y verificación de estatus de entregas en bodega para acabados arquitectónicos en la Península de Yucatán.",
-    headline: "Cotizador Inteligente, Control de Bodegas y Automatización de Ventas para Ikal Chukum",
-    image: "/images/apps/app_ikalchukum.png",
-    tag: "AUMENTO COMPROBADO DE VENTAS",
-    stats: "+340% Eficiencia Operativa",
-    category: "Construcción & Materiales Arquitectónicos",
-    location: "Mérida & Península de Yucatán, México",
-    primaryColor: "#E0983A",
-    badgeColor: "#E0983A",
-    demoUrl: "https://ikalchukum.com",
-    clientProblem: "Los asesores comerciales cotizaban de forma manual con tablas de Excel desactualizadas, causando errores en precios y demoras de horas. Además, los clientes llamaban constantemente para saber si su material ya estaba listo en bodega para recolección.",
-    solutionOverview: "Diseñamos un cotizador paramétrico automatizado que calcula metros cuadrados, aditivos y flete en segundos, sincronizado con un módulo de verificación de estatus de entregas en bodega que notifica al cliente por WhatsApp cuando su pedido está listo para recolección o despacho.",
-    keyFeatures: [
-      "Calculadora paramétrica de m² de resina y pasta de chukum con cálculo de rendimiento exacto.",
-      "Módulo de Verificación de Estatus de Entregas en Bodega (En preparación, Listo, Despachado).",
-      "Generación instantánea de cotizaciones formales en PDF con botón de aprobación por WhatsApp.",
-      "Panel de control para inventario de producto terminado en almacén central.",
-    ],
-    costSavings: [
-      {
-        stat: "+65%",
-        label: "Aumento en Ventas",
-        description: "Cotizaciones enviadas en menos de 2 minutos que cierran clientes al momento.",
-      },
-      {
-        stat: "90%",
-        label: "Menos Llamadas a Bodega",
-        description: "El cliente consulta el estatus de su entrega en vivo mediante su folio.",
-      },
-      {
-        stat: "0",
-        label: "Errores de Cálculo",
-        description: "Rendimientos y aditivos dosificados automáticamente por el sistema.",
-      },
-    ],
-    processAutomation: [
-      "Alerta automática por WhatsApp al cliente cuando bodega marca el pedido como 'Listo para entrega'.",
-      "Actualización de stock de sacos de chukum y garrafas de resina por cada pedido aprobado.",
-      "Registro de comisiones por asesor de ventas en tiempo real.",
-    ],
-    designAdvantages: [
-      "Paleta visual inspirada en la arquitectura yucateca, tonos tierra y acabados naturales.",
-      "Interfaz simplificada para que los bodegueros actualicen el estatus con 1 solo toque en tablet.",
-      "Cotizaciones ejecutivas con imagen corporativa de alto prestigio.",
-    ],
-    techStack: ["Next.js 15", "Node.js", "WhatsApp Business API", "PostgreSQL", "Tailwind CSS"],
-    metaTitle: "Ikal Chukum • Cotizador y Control de Bodegas | Innocentia Tech",
-    metaDescription: "Caso de éxito de Ikal Chukum: incremento de ventas con cotizador automatizado y verificación de estatus de entregas en bodega desarrollado por Innocentia Tech.",
-    keywords: ["software para distribuidoras merida", "sistema de control de bodega yucatan", "cotizador automatizado materiales", "desarrollo web empresas merida"],
-    clientIndustry: "Materiales de Construcción & Acabados de Autor",
-    deliverables: ["Cotizador Web Inteligente", "Sistema de Verificación de Entregas", "Control de Bodegas en Tiempo Real", "Integración con WhatsApp"],
   },
   {
     slug: "axana",

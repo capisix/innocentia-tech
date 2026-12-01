@@ -55,12 +55,15 @@ export default function ProyectosIndexPage() {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
           {PROJECTS_DATA.map((p) => {
             const isDualFlagship = Boolean(p.dualArchitecture);
+            const isIkal = p.slug === "ikal-chukum";
             return (
               <article
                 key={p.slug}
                 className={`p-6 sm:p-8 rounded-[32px] bg-gradient-to-b from-white/[0.05] via-black/80 to-black/95 border transition-all duration-300 shadow-2xl flex flex-col justify-between space-y-6 group hover:-translate-y-1 relative backdrop-blur-xl ${
                   isDualFlagship
-                    ? "lg:col-span-2 border-[#D5B77B]/45 hover:border-[#D5B77B] shadow-[0_25px_80px_rgba(213,183,123,0.12)]"
+                    ? isIkal
+                      ? "lg:col-span-2 border-[#A4BD91]/50 hover:border-[#A4BD91] shadow-[0_25px_80px_rgba(29,128,136,0.16)]"
+                      : "lg:col-span-2 border-[#D5B77B]/45 hover:border-[#D5B77B] shadow-[0_25px_80px_rgba(213,183,123,0.12)]"
                     : "border-white/10 hover:border-[#00D1FF]/50"
                 }`}
               >
@@ -71,25 +74,33 @@ export default function ProyectosIndexPage() {
                       {/* Web Editorial Card */}
                       <Link
                         href={`/proyectos/${p.slug}`}
-                        className="relative h-64 sm:h-72 rounded-2xl overflow-hidden bg-black/90 border border-[#D5B77B]/40 group/img shadow-2xl block"
+                        className={`relative h-64 sm:h-72 rounded-2xl overflow-hidden bg-black/90 border group/img shadow-2xl block ${
+                          isIkal ? "border-[#A4BD91]/45" : "border-[#D5B77B]/40"
+                        }`}
                       >
                         <Image
                           src={p.dualArchitecture.webPart.image}
                           alt={p.dualArchitecture.webPart.title}
                           fill
-                          className="object-cover object-center group-hover/img:scale-105 transition-transform duration-700"
+                          className={`object-cover ${isIkal ? "object-top" : "object-center"} group-hover/img:scale-105 transition-transform duration-700`}
                           sizes="(max-width: 768px) 100vw, 35vw"
                         />
                         <div className="absolute inset-0 bg-gradient-to-t from-black via-black/30 to-transparent" />
                         <div className="absolute top-3 left-3 z-10">
-                          <span className="text-[10px] font-mono px-3 py-1 rounded-full bg-black/85 border border-[#D5B77B]/60 text-[#D5B77B] font-bold uppercase tracking-wider">
+                          <span
+                            className={`text-[10px] font-mono px-3 py-1 rounded-full bg-black/85 border font-bold uppercase tracking-wider ${
+                              isIkal
+                                ? "border-[#A4BD91]/60 text-[#A4BD91]"
+                                : "border-[#D5B77B]/60 text-[#D5B77B]"
+                            }`}
+                          >
                             🌐 1. SITIO WEB EDITORIAL
                           </span>
                         </div>
                         <div className="absolute bottom-3 left-3 right-3 z-10 space-y-1">
                           <p className="text-xs font-bold text-white">Front-Stage Público de Marca</p>
                           <p className="text-[11px] text-gray-300 line-clamp-2">
-                            Historia, Símbolo Interactivo SVG, 5 Pilares, Programas, Eventos, Blog y Equipamiento Oficial.
+                            {p.dualArchitecture.webPart.subtitle}
                           </p>
                         </div>
                       </Link>
@@ -97,31 +108,39 @@ export default function ProyectosIndexPage() {
                       {/* WebApp Privada Card */}
                       <Link
                         href={p.interactiveDemoRoute || `/proyectos/${p.slug}`}
-                        className="relative h-64 sm:h-72 rounded-2xl overflow-hidden bg-black/90 border border-[#9C75AF]/50 group/img shadow-2xl block"
+                        className={`relative h-64 sm:h-72 rounded-2xl overflow-hidden bg-black/90 border group/img shadow-2xl block ${
+                          isIkal ? "border-amber-400/50" : "border-[#9C75AF]/50"
+                        }`}
                       >
                         <Image
                           src={p.dualArchitecture.appPart.image}
                           alt={p.dualArchitecture.appPart.title}
                           fill
-                          className="object-cover object-center group-hover/img:scale-105 transition-transform duration-700"
+                          className="object-cover object-top group-hover/img:scale-105 transition-transform duration-700"
                           sizes="(max-width: 768px) 100vw, 35vw"
                         />
                         <div className="absolute inset-0 bg-gradient-to-t from-black via-black/35 to-transparent" />
                         <div className="absolute top-3 left-3 z-10">
-                          <span className="text-[10px] font-mono px-3 py-1 rounded-full bg-black/85 border border-[#C3A2D6]/60 text-[#C3A2D6] font-bold uppercase tracking-wider">
+                          <span
+                            className={`text-[10px] font-mono px-3 py-1 rounded-full bg-black/85 border font-bold uppercase tracking-wider ${
+                              isIkal
+                                ? "border-amber-400/60 text-amber-300"
+                                : "border-[#C3A2D6]/60 text-[#C3A2D6]"
+                            }`}
+                          >
                             📱 2. WEBAPP PRIVADA
                           </span>
                         </div>
                         <div className="absolute top-3 right-3 z-10">
                           <span className="text-[10px] font-mono px-2.5 py-1 rounded-full bg-emerald-950/90 border border-emerald-400/40 text-emerald-300 font-bold flex items-center gap-1.5">
                             <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                            Rol Alumna + Coach
+                            {p.stats}
                           </span>
                         </div>
                         <div className="absolute bottom-3 left-3 right-3 z-10 space-y-1">
                           <p className="text-xs font-bold text-white">Back-Stage Operativo Conectado</p>
                           <p className="text-[11px] text-gray-300 line-clamp-2">
-                            Expediente individual, Sala en Vivo HD, Videoteca On-Demand, Reservas y Pagos SPEI/Tarjeta.
+                            {p.dualArchitecture.appPart.subtitle}
                           </p>
                         </div>
                       </Link>
@@ -130,15 +149,32 @@ export default function ProyectosIndexPage() {
                     {/* Right: Sales Pillar Details */}
                     <div className="lg:col-span-5 space-y-4">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="px-3 py-1 rounded-full bg-[#D5B77B]/20 border border-[#D5B77B]/50 text-[#D5B77B] text-[10px] font-mono font-bold uppercase tracking-wider">
-                          ★ CASO INSIGNIA • PILAR DE VENTAS
+                        <span
+                          className="px-3 py-1 rounded-full border text-[10px] font-mono font-bold uppercase tracking-wider"
+                          style={{
+                            backgroundColor: `${p.primaryColor}22`,
+                            borderColor: `${p.primaryColor}80`,
+                            color: p.primaryColor,
+                          }}
+                        >
+                          ★ DEMO PRINCIPAL • PILAR DE VENTAS
                         </span>
-                        <span className="px-3 py-1 rounded-full bg-[#9C75AF]/20 border border-[#9C75AF]/40 text-[#C3A2D6] text-[10px] font-mono font-bold uppercase tracking-wider">
+                        <span
+                          className={`px-3 py-1 rounded-full border text-[10px] font-mono font-bold uppercase tracking-wider ${
+                            isIkal
+                              ? "bg-[#1D8088]/25 border-[#1D8088]/50 text-teal-200"
+                              : "bg-[#9C75AF]/20 border-[#9C75AF]/40 text-[#C3A2D6]"
+                          }`}
+                        >
                           WEB + WEBAPP INTEGRADA
                         </span>
                       </div>
 
-                      <h2 className="text-2xl sm:text-4xl font-black text-white group-hover:text-[#D5B77B] transition-colors">
+                      <h2
+                        className={`text-2xl sm:text-4xl font-black text-white transition-colors ${
+                          isIkal ? "group-hover:text-[#A4BD91]" : "group-hover:text-[#D5B77B]"
+                        }`}
+                      >
                         <Link href={`/proyectos/${p.slug}`}>{p.title}</Link>
                       </h2>
 
@@ -239,7 +275,11 @@ export default function ProyectosIndexPage() {
                     {p.interactiveDemoRoute && (
                       <Link
                         href={p.interactiveDemoRoute}
-                        className="px-4 py-2.5 rounded-full bg-gradient-to-r from-[#D5B77B] to-[#E5C992] text-[#111416] hover:brightness-110 inline-flex items-center gap-1.5 text-xs font-mono font-black transition-all shadow-lg"
+                        className={`px-4 py-2.5 rounded-full hover:brightness-110 inline-flex items-center gap-1.5 text-xs font-mono font-black transition-all shadow-lg ${
+                          isIkal
+                            ? "bg-gradient-to-r from-[#A4BD91] via-[#c7dfb4] to-[#1D8088] text-[#081715]"
+                            : "bg-gradient-to-r from-[#D5B77B] to-[#E5C992] text-[#111416]"
+                        }`}
                       >
                         <span>Explorar Demo Web + WebApp</span>
                         <ArrowRight className="w-3.5 h-3.5" />

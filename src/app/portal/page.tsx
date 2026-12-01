@@ -722,7 +722,7 @@ function PortalMainContent() {
   // SHARED DATABASE MOCK STATE
   // ==========================================
 
-  // Projects State - Proyectos Activos (GIOPRANA, Axana, Open House Yucatán & Taquería Larry)
+  // Projects State - Proyectos Activos (GIOPRANA, IKAL CHUKUM, Axana, Open House Yucatán & Taquería Larry)
   const [projects, setProjects] = useState<AssignedProject[]>([
     {
       id: "PRJ-GIOPRANA-01",
@@ -742,6 +742,25 @@ function PortalMainContent() {
       targetDate: "En Operación",
       unreadAlerts: 0,
       demoUrl: "https://gleeful-quokka-88fea3.netlify.app/",
+    },
+    {
+      id: "PRJ-IKAL-01",
+      name: "IKAL CHUKUM — Sitio Web Editorial Bilingüe (MX/USA) & WebApp Operativa de Cotizaciones y Bodegas",
+      client: "IKAL CHUKUM (Mérida & Miami)",
+      clientEmail: "ventas@ikalchukum.com",
+      sellerId: "usr_ceo_ivan",
+      sellerName: "Iván Castillo (CEO) • Innocentia Core",
+      devLead: "Ing. Rodrigo Pacheco",
+      uxLead: "Sofía (Innocentia Design Lead)",
+      devopsLead: "Iván Castillo (CEO)",
+      status: "En Producción",
+      progress: 100,
+      currentSprint: "Arquitectura Dual MX/USA Activa: Sitio Web Editorial (9 matices, Seco↔Agua, Cotizador) + WebApp Bodegas (app.ikalchukum.com)",
+      budget: 145000,
+      paidAmount: 145000,
+      targetDate: "En Operación",
+      unreadAlerts: 0,
+      demoUrl: "https://rad-cannoli-c6b3b6.netlify.app/",
     },
     {
       id: "PRJ-OPENHOUSE-01",
@@ -6631,7 +6650,7 @@ function PortalMainContent() {
                     </span>
                   </div>
 
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                     {[
                       {
                         id: "demo_gioprana",
@@ -6641,6 +6660,15 @@ function PortalMainContent() {
                         badge: "🧘🏻‍♀️ Web + WebApp Dual",
                         desc: "Sitio web editorial público + WebApp privada independiente (seguimiento por alumna, clases en vivo, videoteca, reservas y pagos).",
                         color: "#D5B77B",
+                      },
+                      {
+                        id: "demo_ikal",
+                        title: "IKAL CHUKUM (Web + App)",
+                        category: "Web Bilingüe + WebApp Bodega",
+                        url: "https://rad-cannoli-c6b3b6.netlify.app/",
+                        badge: "🌿 Web MX/USA + App Bodegas",
+                        desc: "Sitio web editorial bilingüe (video hero, visor Seco↔Agua, 9 matices, cotizador) conectado a la WebApp operativa de Mérida y Miami (+38% ventas).",
+                        color: "#A4BD91",
                       },
                       {
                         id: "demo_tacoslarry",

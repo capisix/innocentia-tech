@@ -39,6 +39,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
       url: `${baseUrl}/proyectos/ikal-chukum`,
       lastModified: now,
       changeFrequency: "monthly",
+      priority: 0.95,
+    },
+    {
+      url: `${baseUrl}/demo/ikal-chukum`,
+      lastModified: now,
+      changeFrequency: "monthly",
       priority: 0.9,
     },
     {

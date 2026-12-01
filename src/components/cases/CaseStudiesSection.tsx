@@ -31,6 +31,7 @@ export default function CaseStudiesSection({
   const router = useRouter();
   const [selectedProject, setSelectedProject] = useState<ProjectDetail | null>(null);
   const [giopranaPreviewTab, setGiopranaPreviewTab] = useState<"split" | "web" | "webapp">("split");
+  const [ikalPreviewTab, setIkalPreviewTab] = useState<"split" | "web" | "webapp">("split");
 
   const handleCreateProject = () => {
     if (onOpenProjectModal) {
@@ -118,6 +119,84 @@ export default function CaseStudiesSection({
     ],
   };
 
+  const ikalDetail: ProjectDetail = {
+    id: "ikal",
+    title: "IKAL CHUKUM — BELLEZA ARTESANAL, ALMA MAYA",
+    subtitle:
+      "Ecosistema dual bilingüe (🇲🇽 México / 🇺🇸 EE.UU.): Sitio Web Editorial de alto impacto con video inmersivo, visor de 9 matices reales, cotizador paramétrico y logística mundial, integrado con su WebApp Privada operativa (app.ikalchukum.com) para cotizaciones en 30s y control de bodegas Mérida/Miami.",
+    image: "/images/apps/ikal_web_live.jpg",
+    tag: "DEMO PRINCIPAL • WEB EDITORIAL + WEBAPP BODEGA",
+    primaryColor: "#A4BD91",
+    badgeColor: "#1D8088",
+    demoUrl: "https://rad-cannoli-c6b3b6.netlify.app/",
+    interactiveDemoRoute: "/demo/ikal-chukum",
+    dualArchitecture: {
+      webTitle: "1. Sitio Web Editorial Bilingüe (Front-Stage)",
+      webDesc:
+        "Página pública bilingüe (MX/USA) con video comprimido en portada, cortina Seco↔Agua, 9 matices con SKU, cotizador exacto y videos PC/Celular.",
+      webItems: [
+        "Visor interactivo Seco↔Agua con Lupa 4× y paleta de 9 acabados reales (KIT-NAT-001 a KIT-TRA-009)",
+        "Cotizador paramétrico MX/USA (Tablaroca 13–15 m², Masilla 8.5–10 m², Albercas 4.5–6 m²) + WhatsApp",
+        "Videos bilingües adaptativos (PC 16:9 / Celular 9:16), audio-guía de 7 episodios y envíos mundiales",
+      ],
+      appTitle: "2. WebApp Privada Operativa & Bodegas (app.ikalchukum.com)",
+      appDesc:
+        "Plataforma privada independiente para clientes, asesores y bodegas (Mérida & Miami) con cotizador PDF en 30s y trazabilidad en vivo.",
+      appItems: [
+        "01 · Cotizador inteligente en 30 segundos con emisión de PDF oficial y folios",
+        "02 · Verificación de estatus de entregas en bodega (Preparando / En Ruta / Entregado)",
+        "03 · Inventario sincronizado Mérida & Miami con alertas críticas (+38% cierre de ventas)",
+      ],
+      integrationNote:
+        "El cliente explora acabados y calcula sus kits en el Sitio Web público y, al formalizar compra o iniciar sesión, pasa sin fricción a la WebApp privada de pedidos y bodegas.",
+    },
+    clientProblem:
+      "IKAL CHUKUM necesitaba una página pública editorial a la altura de la arquitectura de autor en México y EE.UU. sin mezclar paneles internos, y a la vez mantener su WebApp privada para eliminar cotizaciones manuales lentas y dar trazabilidad en tiempo real a inventarios y entregas.",
+    solutionOverview:
+      "Construimos una arquitectura dual separada e integrada: Sitio Web Editorial bilingüe con video inmersivo, visor de 9 matices, cotizador por sustrato y videos adaptativos, sincronizado con su WebApp Privada operativa (app.ikalchukum.com) que dispara +38% el cierre de ventas.",
+    keyFeatures: [
+      "Sitio Web Editorial Bilingüe (ES/EN) + WebApp Privada Operativa (app.ikalchukum.com) conectados.",
+      "Visor interactivo Seco↔Agua con lupa 4× y catálogo oficial de 9 matices reales con código SKU.",
+      "Cotizador paramétrico exacto por sustrato (13–15 m² Tablaroca, 8.5–10 m² Masilla, 4.5–6 m² Albercas).",
+      "Sistema de Verificación de Estatus de Entregas y control de stock en bodegas Mérida y Miami.",
+      "Videos adaptativos PC (16:9) / Celular (9:16), audio-guía de 7 pasos y WhatsApp directo.",
+    ],
+    costSavings: [
+      {
+        stat: "+38%",
+        label: "Cierre de Ventas",
+        description: "Incremento comprobado al cotizar en 30 segundos y conectar el sitio web directo a ventas.",
+      },
+      {
+        stat: "30 seg",
+        label: "Cotización PDF",
+        description: "Reducción de horas de cálculo manual a presupuestos exactos con kits, sacos y litros.",
+      },
+      {
+        stat: "100%",
+        label: "Control de Bodegas",
+        description: "Trazabilidad en vivo de inventarios y salidas en Mérida, Yucatán y Miami, FL.",
+      },
+    ],
+    processAutomation: [
+      "Cálculo automático de kits, sacos de 20 kg, bidones de Agua de Chukum e IKAL BOND sin errores.",
+      "Transferencia directa del cálculo web a WhatsApp comercial o a la WebApp de folios y pedidos.",
+      "Alertas automáticas de inventario y notificaciones de estatus de entrega en ruta.",
+    ],
+    designAdvantages: [
+      "Paleta orgánica inspirada en cenotes y chukum natural (Verde Cenote #1D8088, Jade #A4BD91 y Caliza #F5F1E6).",
+      "Video de fondo optimizado de 869 MB a 11.9 MB sin audio con velo verde traslúcido de alto contraste.",
+      "Detección inteligente de idioma (MX/USA) y formato de video horizontal/vertical según dispositivo.",
+    ],
+    techStack: [
+      "Web Editorial + WebApp Dual",
+      "Bilingual MX/USA Engine",
+      "Next.js / Node.js",
+      "WhatsApp Cloud Flow",
+      "PostgreSQL & Bodegas",
+    ],
+  };
+
   const projects: (ProjectDetail & {
     stats: string;
     cardBg: string;
@@ -187,63 +266,61 @@ export default function CaseStudiesSection({
       techStack: ["Next.js 15", "Stripe Checkout", "PostgreSQL", "QR Security Engine", "WhatsApp Cloud API"],
     },
     {
-      id: "ikal",
-      title: "IKAL CHUKUM",
+      id: "multisistema",
+      title: "MULTISISTEMA CLOUD",
       subtitle:
-        "Caso de éxito comprobado: +38% de incremento en ventas con cotizador inteligente en 30s y sistema de verificación de estatus de entregas e inventarios en bodega.",
-      image: "/images/apps/app_ikalchukum.png",
-      tag: "CASO DE ÉXITO • AUTOMATIZACIÓN",
-      stats: "+38% Cierre de Ventas",
-      primaryColor: "#F59E0B",
-      badgeColor: "#F59E0B",
-      demoUrl: "https://ikalchukum.com",
-      cardBg: "from-[#F59E0B]/20 via-[#F59E0B]/5 to-black/90",
-      borderColor: "border-[#F59E0B]/40 hover:border-[#F59E0B]",
+        "Panel administrativo multi-sucursal para empresas comerciales: control de ventas, compras, inventarios y reportes financieros en tiempo real.",
+      image: "/images/apps/app_multisistema.png",
+      tag: "GESTIÓN EMPRESARIAL • ERP",
+      stats: "V2.0 Cloud",
+      primaryColor: "#00D1FF",
+      badgeColor: "#00D1FF",
+      cardBg: "from-[#00D1FF]/18 via-[#00D1FF]/5 to-black/90",
+      borderColor: "border-[#00D1FF]/40 hover:border-[#00D1FF]",
       glowColor:
-        "shadow-[0_20px_50px_rgba(245,158,11,0.2)] hover:shadow-[0_25px_70px_rgba(245,158,11,0.4)]",
-      auraColor: "bg-[#F59E0B]/25",
-      tagBadge: "bg-[#F59E0B]/20 text-[#F59E0B] border-[#F59E0B]/50 font-bold",
-      accentBtn: "text-[#F59E0B] hover:text-white",
+        "shadow-[0_20px_50px_rgba(0,209,255,0.18)] hover:shadow-[0_25px_70px_rgba(0,209,255,0.38)]",
+      auraColor: "bg-[#00D1FF]/20",
+      tagBadge: "bg-[#00D1FF]/20 text-[#00D1FF] border-[#00D1FF]/45 font-bold",
+      accentBtn: "text-[#00D1FF] hover:text-white",
 
       clientProblem:
-        "Los asesores tardaban hasta 4 horas en calcular metros cuadrados, mermas y fletes para enviar una cotización formal, perdiendo cierres frente a la competencia. Además, no había trazabilidad sobre el estatus de las entregas en bodega ni del stock en tiempo real.",
+        "La empresa operaba con hojas de cálculo dispersas que provocaban descuadres en almacén, pérdida de tiempo consolidando números y falta de reportes claros por sucursal.",
       solutionOverview:
-        "Desarrollamos una solución integral 100% automatizada: Cotizador Inteligente que calcula m2 y fletes en 30 segundos emitiendo PDF oficial al instante, más un Módulo de Verificación de Estatus de Entregas que rastrea salidas de bodega y entregas en ruta en vivo.",
+        "Creamos un panel centralizado en la nube donde dirección y colaboradores registran ventas, controlan almacén por sucursal y consultan utilidades en tiempo real desde cualquier dispositivo.",
       keyFeatures: [
-        "Cotizador inteligente que calcula metros cuadrados, aditivos y fletes en 30 segundos.",
-        "Generador automático de presupuestos oficiales en PDF con formato formal y validez comercial.",
-        "Sistema de Verificación de Estatus de Entregas en Bodega (Preparando / En Bodega / En Ruta / Entregado).",
-        "Control de inventarios por bodega con alertas críticas automáticas de reabastecimiento.",
-        "Envío directo de cotizaciones y estatus de pedido al WhatsApp del cliente con 1 clic.",
+        "Panel ejecutivo con métricas de ventas diarias, ingresos y productos más vendidos.",
+        "Control de inventario multi-sucursal con alertas automáticas de reabastecimiento.",
+        "Módulos configurables de clientes, facturación y cuentas por cobrar.",
+        "Roles personalizados para administradores, cajeros y vendedores.",
       ],
       costSavings: [
         {
-          stat: "+38%",
-          label: "Aumento en Ventas",
-          description: "Disparo en el cierre de ventas al entregar cotizaciones al instante.",
+          stat: "65%",
+          label: "Ahorro en Software",
+          description: "Sustitución de múltiples suscripciones por un sistema propio escalable.",
         },
         {
-          stat: "30 seg",
-          label: "Tiempo de Cotización",
-          description: "Reducción drástica de 4 horas de espera manual a solo 30 segundos.",
+          stat: "40 hrs",
+          label: "Tiempo Ahorrado",
+          description: "Al mes en conciliaciones y reportes administrativos manuales.",
         },
         {
           stat: "100%",
-          label: "Control de Entregas",
-          description: "Verificación exacta del estatus de pedidos y salidas de bodega.",
+          label: "Trazabilidad",
+          description: "Control exacto de entradas, salidas y traspasos entre bodegas.",
         },
       ],
       processAutomation: [
-        "Generación automática de presupuestos en PDF con formato oficial listo para firmar.",
-        "Actualización automática del inventario en bodega al momento de confirmar el anticipo.",
-        "Notificación automática al cliente y chofer cuando el material sale de bodega a entrega.",
+        "Reportes ejecutivos automáticos al cierre de cada jornada.",
+        "Alertas automáticas por WhatsApp cuando se requiere reabastecer inventario.",
+        "Cálculo automático de comisiones para el equipo comercial.",
       ],
       designAdvantages: [
-        "Panel oscuro de alto contraste diseñado para consulta rápida y números grandes sin fatiga.",
-        "Sliders táctiles para ajustar metros cuadrados y fletes rápidamente frente al cliente en celular.",
-        "Tablero de estatus de entregas visual con semáforo de colores por pedido.",
+        "Tableros limpios de alto contraste diseñados para lectura rápida sin fatiga visual.",
+        "Flujos táctiles simplificados para capacitación en 15 minutos.",
+        "100% adaptable a computadoras, tablets y celulares.",
       ],
-      techStack: ["Next.js 15", "PostgreSQL", "PDF Engine", "WhatsApp Cloud API", "Tailwind CSS"],
+      techStack: ["Next.js 15", "PostgreSQL Multi-Tenant", "Prisma ORM", "Redis", "Tailwind CSS"],
     },
     {
       id: "axana",
@@ -414,7 +491,7 @@ export default function CaseStudiesSection({
               <div className="lg:col-span-5 space-y-5 text-left">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="px-3.5 py-1 rounded-full bg-[#D5B77B]/20 border border-[#D5B77B]/60 text-[#D5B77B] text-[10px] sm:text-[11px] font-mono font-black uppercase tracking-wider shadow-[0_0_20px_rgba(213,183,123,0.3)]">
-                    ★ CASO INSIGNIA • ECOSISTEMA DUAL 360°
+                    ★ DEMO PRINCIPAL 01 • ECOSISTEMA DUAL 360°
                   </span>
                   <span className="px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 text-[10px] font-mono font-bold uppercase flex items-center gap-1.5">
                     <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
@@ -756,6 +833,365 @@ export default function CaseStudiesSection({
                       key={idx}
                       href="/demo/gioprana"
                       className="group relative h-16 sm:h-20 rounded-2xl overflow-hidden border border-white/15 hover:border-[#D5B77B] transition-all"
+                    >
+                      <Image
+                        src={asset.img}
+                        alt={asset.label}
+                        fill
+                        className="object-cover group-hover:scale-110 transition-transform duration-500"
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent" />
+                      <span className="absolute bottom-1.5 left-2 right-2 text-[9px] sm:text-[10px] font-mono font-bold text-white truncate">
+                        {asset.label}
+                      </span>
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* =================================================================
+              FLAGSHIP SALES PILLAR SHOWCASE 02: IKAL CHUKUM (WEB EDITORIAL MX/USA + WEBAPP OPERATIVA)
+             ================================================================= */}
+          <div className="relative rounded-[36px] bg-gradient-to-br from-[#0b1f1c]/95 via-[#0a1312]/95 to-[#162317]/95 border-2 border-[#A4BD91]/60 hover:border-[#A4BD91] p-6 sm:p-8 lg:p-10 shadow-[0_25px_80px_rgba(29,128,136,0.22)] transition-all duration-500 overflow-hidden backdrop-blur-2xl">
+            {/* Ambient Mineral & Cenote Glows */}
+            <div className="absolute -top-28 -left-28 w-96 h-96 bg-[#1D8088]/25 rounded-full blur-[120px] pointer-events-none" />
+            <div className="absolute -bottom-28 -right-28 w-96 h-96 bg-[#A4BD91]/20 rounded-full blur-[120px] pointer-events-none" />
+
+            <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+              {/* Left Column (5 Cols): Executive Pitch & Direct Actions */}
+              <div className="lg:col-span-5 space-y-5 text-left">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="px-3.5 py-1 rounded-full bg-[#A4BD91]/20 border border-[#A4BD91]/60 text-[#A4BD91] text-[10px] sm:text-[11px] font-mono font-black uppercase tracking-wider shadow-[0_0_20px_rgba(164,189,145,0.28)]">
+                    ★ DEMO PRINCIPAL 02 • ECOSISTEMA DUAL MX / USA
+                  </span>
+                  <span className="px-3 py-1 rounded-full bg-[#1D8088]/25 border border-[#1D8088]/60 text-teal-200 text-[10px] font-mono font-bold uppercase flex items-center gap-1.5">
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                    <span>+38% Cierre de Ventas</span>
+                  </span>
+                </div>
+
+                <div className="flex items-center gap-3.5">
+                  <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-[#f5f1e6] p-1.5 border border-[#A4BD91] shrink-0 flex items-center justify-center shadow-[0_0_18px_rgba(164,189,145,0.35)]">
+                    <img
+                      src="/images/apps/ikal_emblema.png"
+                      alt="IKAL CHUKUM"
+                      className="w-full h-full object-contain"
+                    />
+                  </div>
+                  <div>
+                    <h3 className="text-2xl sm:text-4xl font-black text-white tracking-wider uppercase leading-none">
+                      IKAL CHUKUM
+                    </h3>
+                    <span className="text-xs sm:text-sm font-mono text-[#A4BD91] tracking-[0.16em] uppercase block mt-1">
+                      Belleza Artesanal · Alma Maya
+                    </span>
+                  </div>
+                </div>
+
+                <p className="text-sm sm:text-[15px] text-gray-200 font-light leading-relaxed">
+                  Caso de éxito comprobado en <strong className="text-white font-semibold">Arquitectura Dual Bilingüe (🇲🇽/🇺🇸)</strong>: une una <strong className="text-[#A4BD91]">Página Web Editorial Pública</strong> (con video de fondo comprimido, visor Seco↔Agua, 9 matices reales, cotizador por sustrato y envíos mundiales) con una <strong className="text-amber-300">WebApp Operativa Privada</strong> (<span className="font-mono text-xs">app.ikalchukum.com</span>) que genera cotizaciones en 30s y controla bodegas en Mérida y Miami.
+                </p>
+
+                {/* 3 Key Pillars Box */}
+                <div className="grid grid-cols-3 gap-2.5 pt-1">
+                  <div className="p-3 rounded-2xl bg-black/50 border border-[#A4BD91]/35 text-center space-y-0.5">
+                    <span className="text-base sm:text-xl font-black text-[#A4BD91] block">1. Web</span>
+                    <span className="text-[10px] font-mono text-gray-300 block">Editorial MX/USA</span>
+                  </div>
+                  <div className="p-3 rounded-2xl bg-black/50 border border-amber-400/35 text-center space-y-0.5">
+                    <span className="text-base sm:text-xl font-black text-amber-300 block">2. WebApp</span>
+                    <span className="text-[10px] font-mono text-gray-300 block">Cotizador &amp; Bodega</span>
+                  </div>
+                  <div className="p-3 rounded-2xl bg-black/50 border border-teal-400/35 text-center space-y-0.5">
+                    <span className="text-base sm:text-xl font-black text-teal-300 block">+38%</span>
+                    <span className="text-[10px] font-mono text-gray-300 block">Cierre Ventas</span>
+                  </div>
+                </div>
+
+                {/* Action Buttons */}
+                <div className="pt-2 flex flex-wrap items-center gap-3">
+                  <a
+                    href="https://rad-cannoli-c6b3b6.netlify.app/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="px-6 py-3.5 rounded-2xl bg-gradient-to-r from-[#A4BD91] via-[#c7dfb4] to-[#1D8088] text-[#081715] font-black text-xs uppercase tracking-wider flex items-center gap-2 shadow-[0_0_30px_rgba(164,189,145,0.4)] hover:scale-105 transition-all"
+                  >
+                    <span>Probar Web Demo en Vivo</span>
+                    <ExternalLink className="w-4 h-4" />
+                  </a>
+
+                  <Link
+                    href="/demo/ikal-chukum"
+                    className="px-5 py-3.5 rounded-2xl bg-white/10 hover:bg-white/15 border border-[#A4BD91]/50 text-white font-mono font-bold text-xs uppercase tracking-wider flex items-center gap-2 transition-all"
+                  >
+                    <Layers className="w-4 h-4 text-[#A4BD91]" />
+                    <span>Simulador Dual →</span>
+                  </Link>
+
+                  <button
+                    type="button"
+                    onClick={() => setSelectedProject(ikalDetail)}
+                    className="px-4 py-3 rounded-2xl bg-black/60 hover:bg-black/80 border border-white/15 text-gray-300 hover:text-[#A4BD91] font-mono font-bold text-xs uppercase tracking-wider transition-all cursor-pointer"
+                  >
+                    Ficha Técnica &amp; ROI →
+                  </button>
+                </div>
+              </div>
+
+              {/* Right Column (7 Cols): Interactive Dual Stage (Web Editorial Pública + WebApp Operativa Bodegas) */}
+              <div className="lg:col-span-7 space-y-4">
+                {/* Interactive Mode Switcher Header */}
+                <div className="flex flex-wrap items-center justify-between gap-2 bg-black/60 p-2 rounded-2xl border border-white/15">
+                  <span className="text-[11px] font-mono text-gray-300 pl-2 font-semibold">
+                    Arquitectura Separada e Integrada:
+                  </span>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setIkalPreviewTab("split")}
+                      className={`px-3 py-1.5 rounded-xl text-[11px] font-mono font-bold transition-all cursor-pointer ${
+                        ikalPreviewTab === "split"
+                          ? "bg-[#A4BD91] text-[#081715]"
+                          : "text-gray-400 hover:text-white bg-white/5"
+                      }`}
+                    >
+                      ⚡ Vista Conectada (Web + App)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setIkalPreviewTab("web")}
+                      className={`px-3 py-1.5 rounded-xl text-[11px] font-mono font-bold transition-all cursor-pointer ${
+                        ikalPreviewTab === "web"
+                          ? "bg-[#A4BD91] text-[#081715]"
+                          : "text-gray-400 hover:text-white bg-white/5"
+                      }`}
+                    >
+                      🌐 1. Sitio Web Público
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setIkalPreviewTab("webapp")}
+                      className={`px-3 py-1.5 rounded-xl text-[11px] font-mono font-bold transition-all cursor-pointer ${
+                        ikalPreviewTab === "webapp"
+                          ? "bg-[#1D8088] text-white border border-[#A4BD91]/50"
+                          : "text-gray-400 hover:text-white bg-white/5"
+                      }`}
+                    >
+                      📦 2. WebApp Bodegas
+                    </button>
+                  </div>
+                </div>
+
+                {/* SPLIT VIEW: Shows Web Pública on Left + WebApp Privada on Right */}
+                {ikalPreviewTab === "split" && (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-stretch">
+                    {/* Card 1: Sitio Web Editorial Bilingüe */}
+                    <div className="rounded-3xl bg-[#0a1715] border border-[#A4BD91]/45 p-4 flex flex-col justify-between space-y-3.5 text-left shadow-xl relative overflow-hidden group">
+                      <div className="space-y-3">
+                        <div className="flex items-center justify-between">
+                          <span className="px-2.5 py-1 rounded-full bg-[#A4BD91]/20 border border-[#A4BD91]/50 text-[#A4BD91] text-[10px] font-mono font-bold uppercase flex items-center gap-1.5">
+                            <Globe className="w-3 h-3" />
+                            <span>1. SITIO WEB PÚBLICO</span>
+                          </span>
+                          <span className="text-[10px] font-mono text-gray-400">🇲🇽 MX / 🇺🇸 USA</span>
+                        </div>
+
+                        <div className="relative h-40 rounded-2xl overflow-hidden border border-white/15">
+                          <Image
+                            src="/images/apps/ikal_web_live.jpg"
+                            alt="IKAL CHUKUM Sitio Web Editorial"
+                            fill
+                            className="object-cover object-top group-hover:scale-105 transition-transform duration-500"
+                          />
+                          <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent" />
+                          <div className="absolute bottom-2.5 left-2.5 right-2.5 flex items-center justify-between">
+                            <span className="text-[10px] font-mono font-bold text-white bg-black/75 px-2.5 py-0.5 rounded-md border border-[#A4BD91]/40">
+                              Belleza artesanal · Alma Maya
+                            </span>
+                            <span className="text-[9px] font-mono text-[#A4BD91] bg-black/80 px-2 py-0.5 rounded">
+                              9 Matices SKU
+                            </span>
+                          </div>
+                        </div>
+
+                        <div className="space-y-1.5">
+                          <h4 className="text-sm font-black text-white uppercase">
+                            Experiencia Editorial &amp; Cotizador Web
+                          </h4>
+                          <div className="grid grid-cols-2 gap-1.5 text-[10px] font-mono text-gray-300">
+                            <div className="p-2 rounded-xl bg-white/[0.03] border border-white/10">
+                              ✦ Video Hero + Velo Verde
+                            </div>
+                            <div className="p-2 rounded-xl bg-white/[0.03] border border-white/10">
+                              ✦ Visor Seco↔Agua 4×
+                            </div>
+                            <div className="p-2 rounded-xl bg-white/[0.03] border border-white/10">
+                              ✦ Cotizador 13–15 m²
+                            </div>
+                            <div className="p-2 rounded-xl bg-white/[0.03] border border-white/10">
+                              ✦ Videos PC / Celular
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="pt-2 border-t border-white/10 flex items-center justify-between text-[11px] font-mono">
+                        <span className="text-emerald-400">🔗 Conecta a WhatsApp &amp; App</span>
+                        <a
+                          href="https://rad-cannoli-c6b3b6.netlify.app/"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-[#A4BD91] hover:underline font-bold"
+                        >
+                          Ver Web ↗
+                        </a>
+                      </div>
+                    </div>
+
+                    {/* Card 2: WebApp Operativa Privada */}
+                    <div className="rounded-3xl bg-[#0e1417] border border-amber-400/45 p-4 flex flex-col justify-between space-y-3.5 text-left shadow-xl relative overflow-hidden group">
+                      <div className="space-y-3">
+                        <div className="flex items-center justify-between">
+                          <span className="px-2.5 py-1 rounded-full bg-amber-500/20 border border-amber-400/50 text-amber-300 text-[10px] font-mono font-bold uppercase flex items-center gap-1.5">
+                            <Smartphone className="w-3 h-3 text-amber-300" />
+                            <span>2. WEBAPP PRIVADA</span>
+                          </span>
+                          <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-[9px] font-mono font-bold">
+                            ● EN PRODUCCIÓN
+                          </span>
+                        </div>
+
+                        <div className="relative h-40 rounded-2xl overflow-hidden border border-white/15">
+                          <Image
+                            src="/images/apps/ikal_webapp_dashboard.png"
+                            alt="IKAL CHUKUM WebApp Panel de Operaciones y Bodegas"
+                            fill
+                            className="object-cover object-top group-hover:scale-105 transition-transform duration-500"
+                          />
+                          <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent" />
+                          <div className="absolute bottom-2.5 left-2.5 right-2.5 flex items-center justify-between">
+                            <span className="text-[10px] font-mono font-bold text-white bg-black/80 px-2.5 py-0.5 rounded-md border border-amber-400/40">
+                              app.ikalchukum.com
+                            </span>
+                            <span className="text-[9px] font-mono text-amber-300 bg-black/80 px-2 py-0.5 rounded">
+                              Mérida &amp; Miami
+                            </span>
+                          </div>
+                        </div>
+
+                        <div className="space-y-1.5">
+                          <h4 className="text-sm font-black text-white uppercase">
+                            Cotizador 30s, Folios &amp; Bodegas
+                          </h4>
+                          <div className="grid grid-cols-2 gap-1.5 text-[10px] font-mono text-gray-300">
+                            <div className="p-2 rounded-xl bg-white/[0.03] border border-white/10">
+                              ✦ PDF Oficial en 30s
+                            </div>
+                            <div className="p-2 rounded-xl bg-white/[0.03] border border-white/10">
+                              ✦ Estatus de Entregas
+                            </div>
+                            <div className="p-2 rounded-xl bg-white/[0.03] border border-white/10">
+                              ✦ Alertas de Stock
+                            </div>
+                            <div className="p-2 rounded-xl bg-white/[0.03] border border-white/10">
+                              ✦ Bitácora &amp; Roles
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="pt-2 border-t border-white/10 flex items-center justify-between text-[11px] font-mono">
+                        <span className="text-amber-300">📦 Inventario &amp; Pedidos</span>
+                        <Link
+                          href="/demo/ikal-chukum"
+                          className="text-[#A4BD91] hover:underline font-bold"
+                        >
+                          Abrir Simulador →
+                        </Link>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {ikalPreviewTab === "web" && (
+                  <div className="rounded-3xl bg-[#0a1715] border border-[#A4BD91]/50 p-5 space-y-4 text-left">
+                    <div className="relative h-64 rounded-2xl overflow-hidden border border-white/15">
+                      <Image
+                        src="/images/apps/ikal_web_live.jpg"
+                        alt="Sitio Web Editorial IKAL CHUKUM"
+                        fill
+                        className="object-cover object-top"
+                      />
+                    </div>
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <div>
+                        <h4 className="text-base font-black text-white">
+                          Sitio Web Editorial Bilingüe (🇲🇽 México / 🇺🇸 EE.UU.)
+                        </h4>
+                        <p className="text-xs text-gray-300">
+                          Video de portada optimizado, visor Seco↔Agua, 9 matices reales, cotizador por sustrato (13–15 m² Tablaroca), videos PC/Celular y contacto mundial.
+                        </p>
+                      </div>
+                      <a
+                        href="https://rad-cannoli-c6b3b6.netlify.app/"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="px-4 py-2 rounded-xl bg-[#A4BD91] text-[#081715] font-mono font-bold text-xs uppercase"
+                      >
+                        Abrir Web en Vivo ↗
+                      </a>
+                    </div>
+                  </div>
+                )}
+
+                {ikalPreviewTab === "webapp" && (
+                  <div className="rounded-3xl bg-[#0e1417] border border-amber-400/50 p-5 space-y-4 text-left">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
+                      <div className="relative h-56 rounded-2xl overflow-hidden border border-white/15">
+                        <Image
+                          src="/images/apps/ikal_webapp_dashboard.png"
+                          alt="WebApp Operativa IKAL CHUKUM"
+                          fill
+                          className="object-cover object-top"
+                        />
+                        <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent" />
+                        <span className="absolute bottom-3 left-3 px-2.5 py-1 rounded-full bg-amber-500/85 text-black text-[10px] font-mono font-bold">
+                          ● PANEL DE OPERACIONES &amp; BODEGA
+                        </span>
+                      </div>
+                      <div className="space-y-2.5 text-xs text-gray-200">
+                        <span className="text-[10px] font-mono font-bold text-[#A4BD91] uppercase block">
+                          MÓDULOS PRIVADOS EN APP.IKALCHUKUM.COM
+                        </span>
+                        <p className="text-gray-300 leading-relaxed">
+                          Cuando un cliente, distribuidor o asesor ingresa para comprar o gestionar pedidos, accede al entorno privado aislado de la página pública:
+                        </p>
+                        <ul className="space-y-1.5 font-mono text-[11px]">
+                          <li>✓ 01 · Cotizador Inteligente con PDF Oficial en 30s</li>
+                          <li>✓ 02 · Verificación de Estatus de Entregas en Ruta</li>
+                          <li>✓ 03 · Control de Stock Multi-Bodega (Mérida &amp; Miami)</li>
+                          <li>✓ 04 · Alertas Críticas de Inventario &amp; Bitácora</li>
+                          <li>✓ 05 · Seguimiento Directo por WhatsApp (+38% Ventas)</li>
+                        </ul>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* Bottom Strip: Real IKAL CHUKUM Assets */}
+                <div className="grid grid-cols-4 gap-2.5 pt-1">
+                  {[
+                    { img: "/images/apps/ikal_piscina.jpg", label: "Albercas Cenote" },
+                    { img: "/images/apps/ikal_sala.jpg", label: "Muros Continuos" },
+                    { img: "/images/apps/ikal_kit.jpg", label: "Sistema Kit 60kg+20L" },
+                    { img: "/images/apps/ikal_matiz_natural.jpg", label: "9 Matices Reales" },
+                  ].map((asset, idx) => (
+                    <Link
+                      key={idx}
+                      href="/demo/ikal-chukum"
+                      className="group relative h-16 sm:h-20 rounded-2xl overflow-hidden border border-white/15 hover:border-[#A4BD91] transition-all"
                     >
                       <Image
                         src={asset.img}

@@ -166,13 +166,13 @@ export default function Footer() {
                 </Link>
               </li>
               <li>
-                <Link href="/proyectos/experience-safely" className="hover:text-emerald-400 text-emerald-300 font-bold transition-colors">
-                  ★ Experience Safely • Motor de Reservas
+                <Link href="/proyectos/ikal-chukum" className="hover:text-[#A4BD91] text-[#A4BD91] font-bold transition-colors">
+                  ★ IKAL CHUKUM • Web + WebApp Integrada
                 </Link>
               </li>
               <li>
-                <Link href="/proyectos/ikal-chukum" className="hover:text-amber-400 text-amber-300 font-bold transition-colors">
-                  ✓ Ikal Chukum • Automatización & Bodega
+                <Link href="/proyectos/experience-safely" className="hover:text-emerald-400 text-emerald-300 font-bold transition-colors">
+                  ✓ Experience Safely • Motor de Reservas
                 </Link>
               </li>
               <li>
