@@ -181,14 +181,12 @@ export default function IkalChukumDualDemoPage() {
               <span>Caso de Estudio</span>
             </Link>
 
-            <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-full bg-[#F5F1E6] p-1 border border-[#A4BD91] flex items-center justify-center">
-                <img
-                  src="/images/apps/ikal_emblema.png"
-                  alt="IKAL CHUKUM"
-                  className="w-full h-full object-contain"
-                />
-              </div>
+            <div className="flex items-center gap-3">
+              <img
+                src="/images/apps/ikal_emblema.png?v=2"
+                alt="IKAL CHUKUM"
+                className="w-10 h-10 object-contain shrink-0 drop-shadow-[0_0_12px_rgba(164,189,145,0.5)]"
+              />
               <div>
                 <div className="flex items-center gap-2">
                   <span className="font-bold tracking-[0.16em] text-sm sm:text-base text-[#A4BD91]">

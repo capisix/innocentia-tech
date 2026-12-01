@@ -872,14 +872,12 @@ export default function CaseStudiesSection({
                   </span>
                 </div>
 
-                <div className="flex items-center gap-3.5">
-                  <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-[#f5f1e6] p-1.5 border border-[#A4BD91] shrink-0 flex items-center justify-center shadow-[0_0_18px_rgba(164,189,145,0.35)]">
-                    <img
-                      src="/images/apps/ikal_emblema.png"
-                      alt="IKAL CHUKUM"
-                      className="w-full h-full object-contain"
-                    />
-                  </div>
+                <div className="flex items-center gap-4">
+                  <img
+                    src="/images/apps/ikal_emblema.png?v=2"
+                    alt="IKAL CHUKUM"
+                    className="w-14 h-14 sm:w-16 sm:h-16 object-contain shrink-0 drop-shadow-[0_0_18px_rgba(164,189,145,0.55)]"
+                  />
                   <div>
                     <h3 className="text-2xl sm:text-4xl font-black text-white tracking-wider uppercase leading-none">
                       IKAL CHUKUM
