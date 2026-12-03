@@ -996,19 +996,20 @@ export default function CaseStudiesSection({
                           <span className="text-[10px] font-mono text-gray-400">🇲🇽 MX / 🇺🇸 USA</span>
                         </div>
 
-                        <div className="relative h-40 rounded-2xl overflow-hidden border border-white/15">
-                          <Image
-                            src="/images/apps/ikal_web_live.jpg"
-                            alt="IKAL CHUKUM Sitio Web Editorial"
-                            fill
-                            className="object-cover object-top group-hover:scale-105 transition-transform duration-500"
-                          />
-                          <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent" />
-                          <div className="absolute bottom-2.5 left-2.5 right-2.5 flex items-center justify-between">
-                            <span className="text-[10px] font-mono font-bold text-white bg-black/75 px-2.5 py-0.5 rounded-md border border-[#A4BD91]/40">
+                        <div className="rounded-2xl overflow-hidden border border-white/15 bg-[#071110]">
+                          <div className="relative w-full aspect-[5/3] bg-[#071110] overflow-hidden">
+                            <Image
+                              src="/images/apps/ikal_web_live.jpg"
+                              alt="IKAL CHUKUM Sitio Web Editorial"
+                              fill
+                              className="object-cover object-top group-hover:scale-[1.03] transition-transform duration-500"
+                            />
+                          </div>
+                          <div className="px-3 py-1.5 bg-black/80 border-t border-white/10 flex items-center justify-between">
+                            <span className="text-[10px] font-mono font-bold text-white">
                               Belleza artesanal · Alma Maya
                             </span>
-                            <span className="text-[9px] font-mono text-[#A4BD91] bg-black/80 px-2 py-0.5 rounded">
+                            <span className="text-[9px] font-mono text-[#A4BD91]">
                               9 Matices SKU
                             </span>
                           </div>
@@ -1061,19 +1062,20 @@ export default function CaseStudiesSection({
                           </span>
                         </div>
 
-                        <div className="relative h-40 rounded-2xl overflow-hidden border border-white/15">
-                          <Image
-                            src="/images/apps/ikal_webapp_dashboard.png"
-                            alt="IKAL CHUKUM WebApp Panel de Operaciones y Bodegas"
-                            fill
-                            className="object-cover object-top group-hover:scale-105 transition-transform duration-500"
-                          />
-                          <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent" />
-                          <div className="absolute bottom-2.5 left-2.5 right-2.5 flex items-center justify-between">
-                            <span className="text-[10px] font-mono font-bold text-white bg-black/80 px-2.5 py-0.5 rounded-md border border-amber-400/40">
-                              Entorno Privado (Demo)
+                        <div className="rounded-2xl overflow-hidden border border-white/15 bg-[#0a1013]">
+                          <div className="relative w-full aspect-[5/3] bg-[#0b1114] overflow-hidden">
+                            <Image
+                              src="/images/apps/ikal_webapp_dashboard.png"
+                              alt="IKAL CHUKUM WebApp Panel de Operaciones y Bodegas"
+                              fill
+                              className="object-contain object-center group-hover:scale-[1.03] transition-transform duration-500"
+                            />
+                          </div>
+                          <div className="px-3 py-1.5 bg-black/80 border-t border-white/10 flex items-center justify-between">
+                            <span className="text-[10px] font-mono font-bold text-white">
+                              Panel de Operaciones (Demo)
                             </span>
-                            <span className="text-[9px] font-mono text-amber-300 bg-black/80 px-2 py-0.5 rounded">
+                            <span className="text-[9px] font-mono text-amber-300">
                               Mérida &amp; Miami
                             </span>
                           </div>
@@ -1147,17 +1149,21 @@ export default function CaseStudiesSection({
                 {ikalPreviewTab === "webapp" && (
                   <div className="rounded-3xl bg-[#0e1417] border border-amber-400/50 p-5 space-y-4 text-left">
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
-                      <div className="relative h-56 rounded-2xl overflow-hidden border border-white/15">
-                        <Image
-                          src="/images/apps/ikal_webapp_dashboard.png"
-                          alt="WebApp Operativa IKAL CHUKUM"
-                          fill
-                          className="object-cover object-top"
-                        />
-                        <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent" />
-                        <span className="absolute bottom-3 left-3 px-2.5 py-1 rounded-full bg-amber-500/85 text-black text-[10px] font-mono font-bold">
-                          ● PANEL DE OPERACIONES &amp; BODEGA
-                        </span>
+                      <div className="rounded-2xl overflow-hidden border border-white/15 bg-[#0b1114]">
+                        <div className="relative w-full aspect-[5/3]">
+                          <Image
+                            src="/images/apps/ikal_webapp_dashboard.png"
+                            alt="WebApp Operativa IKAL CHUKUM"
+                            fill
+                            className="object-contain object-center"
+                          />
+                        </div>
+                        <div className="px-3 py-2 bg-black/85 border-t border-white/10 flex items-center justify-between">
+                          <span className="px-2.5 py-0.5 rounded-full bg-amber-500/85 text-black text-[10px] font-mono font-bold">
+                            🔒 PANEL DE OPERACIONES &amp; BODEGA (DEMO)
+                          </span>
+                          <span className="text-[10px] font-mono text-emerald-300">● Mérida &amp; Miami</span>
+                        </div>
                       </div>
                       <div className="space-y-2.5 text-xs text-gray-200">
                         <span className="text-[10px] font-mono font-bold text-[#A4BD91] uppercase block">

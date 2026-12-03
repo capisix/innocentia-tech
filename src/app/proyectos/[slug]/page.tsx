@@ -309,12 +309,12 @@ export default async function ProjectDetailPage({ params }: PageProps) {
                   <h3 className="text-xl font-black text-white">{project.dualArchitecture.appPart.title}</h3>
                   <p className="text-xs text-gray-300 font-mono">{project.dualArchitecture.appPart.subtitle}</p>
 
-                  <div className="relative h-48 rounded-2xl overflow-hidden border border-white/15">
+                  <div className={`relative w-full rounded-2xl overflow-hidden border border-white/15 bg-[#0b1114] ${isIkal ? "aspect-[5/3]" : "h-48"}`}>
                     <Image
                       src={project.dualArchitecture.appPart.image}
                       alt={project.dualArchitecture.appPart.title}
                       fill
-                      className="object-cover object-top"
+                      className={isIkal ? "object-contain object-center" : "object-cover object-top"}
                     />
                   </div>
 

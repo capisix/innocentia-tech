@@ -70,80 +70,133 @@ export default function ProyectosIndexPage() {
                 {isDualFlagship && p.dualArchitecture ? (
                   <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 items-center">
                     {/* Left: Dual Visual Showcase */}
-                    <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-4">
-                      {/* Web Editorial Card */}
-                      <Link
-                        href={`/proyectos/${p.slug}`}
-                        className={`relative h-64 sm:h-72 rounded-2xl overflow-hidden bg-black/90 border group/img shadow-2xl block ${
-                          isIkal ? "border-[#A4BD91]/45" : "border-[#D5B77B]/40"
-                        }`}
-                      >
-                        <Image
-                          src={p.dualArchitecture.webPart.image}
-                          alt={p.dualArchitecture.webPart.title}
-                          fill
-                          className={`object-cover ${isIkal ? "object-top" : "object-center"} group-hover/img:scale-105 transition-transform duration-700`}
-                          sizes="(max-width: 768px) 100vw, 35vw"
-                        />
-                        <div className="absolute inset-0 bg-gradient-to-t from-black via-black/30 to-transparent" />
-                        <div className="absolute top-3 left-3 z-10">
-                          <span
-                            className={`text-[10px] font-mono px-3 py-1 rounded-full bg-black/85 border font-bold uppercase tracking-wider ${
-                              isIkal
-                                ? "border-[#A4BD91]/60 text-[#A4BD91]"
-                                : "border-[#D5B77B]/60 text-[#D5B77B]"
-                            }`}
+                    <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-4 items-stretch">
+                      {isIkal ? (
+                        <>
+                          {/* IKAL Web Editorial Card (Framed 3-zone, zero overlap, zero cropping) */}
+                          <Link
+                            href={`/proyectos/${p.slug}`}
+                            className="rounded-2xl overflow-hidden bg-[#081211] border border-[#A4BD91]/45 hover:border-[#A4BD91] group/img shadow-2xl flex flex-col justify-between transition-all"
                           >
-                            🌐 1. SITIO WEB EDITORIAL
-                          </span>
-                        </div>
-                        <div className="absolute bottom-3 left-3 right-3 z-10 space-y-1">
-                          <p className="text-xs font-bold text-white">Front-Stage Público de Marca</p>
-                          <p className="text-[11px] text-gray-300 line-clamp-2">
-                            {p.dualArchitecture.webPart.subtitle}
-                          </p>
-                        </div>
-                      </Link>
+                            <div className="px-3 py-2.5 bg-black/85 border-b border-white/10 flex items-center justify-between gap-2">
+                              <span className="text-[10px] font-mono px-2.5 py-0.5 rounded-full bg-[#A4BD91]/15 border border-[#A4BD91]/55 text-[#A4BD91] font-bold uppercase tracking-wider truncate">
+                                🌐 1. SITIO WEB
+                              </span>
+                              <span className="text-[10px] font-mono text-gray-300 shrink-0">
+                                🇲🇽 MX · 🇺🇸 USA
+                              </span>
+                            </div>
 
-                      {/* WebApp Privada Card */}
-                      <Link
-                        href={p.interactiveDemoRoute || `/proyectos/${p.slug}`}
-                        className={`relative h-64 sm:h-72 rounded-2xl overflow-hidden bg-black/90 border group/img shadow-2xl block ${
-                          isIkal ? "border-amber-400/50" : "border-[#9C75AF]/50"
-                        }`}
-                      >
-                        <Image
-                          src={p.dualArchitecture.appPart.image}
-                          alt={p.dualArchitecture.appPart.title}
-                          fill
-                          className="object-cover object-top group-hover/img:scale-105 transition-transform duration-700"
-                          sizes="(max-width: 768px) 100vw, 35vw"
-                        />
-                        <div className="absolute inset-0 bg-gradient-to-t from-black via-black/35 to-transparent" />
-                        <div className="absolute top-3 left-3 z-10">
-                          <span
-                            className={`text-[10px] font-mono px-3 py-1 rounded-full bg-black/85 border font-bold uppercase tracking-wider ${
-                              isIkal
-                                ? "border-amber-400/60 text-amber-300"
-                                : "border-[#C3A2D6]/60 text-[#C3A2D6]"
-                            }`}
+                            <div className="relative w-full aspect-[16/10] bg-[#071110] overflow-hidden">
+                              <Image
+                                src={p.dualArchitecture.webPart.image}
+                                alt={p.dualArchitecture.webPart.title}
+                                fill
+                                className="object-cover object-top group-hover/img:scale-[1.03] transition-transform duration-700"
+                                sizes="(max-width: 768px) 100vw, 35vw"
+                              />
+                            </div>
+
+                            <div className="p-3.5 bg-black/80 border-t border-white/10 space-y-1 flex-1">
+                              <p className="text-xs font-bold text-white">Front-Stage Público de Marca</p>
+                              <p className="text-[11px] text-gray-300 line-clamp-2 leading-snug">
+                                {p.dualArchitecture.webPart.subtitle}
+                              </p>
+                            </div>
+                          </Link>
+
+                          {/* IKAL WebApp Privada Card (Framed 3-zone, pixel-accurate 5:3 dashboard view) */}
+                          <Link
+                            href={p.interactiveDemoRoute || `/proyectos/${p.slug}`}
+                            className="rounded-2xl overflow-hidden bg-[#0a1013] border border-amber-400/50 hover:border-amber-300 group/img shadow-2xl flex flex-col justify-between transition-all"
                           >
-                            {isIkal ? "🔒 2. WEBAPP PRIVADA (DEMO)" : "📱 2. WEBAPP PRIVADA"}
-                          </span>
-                        </div>
-                        <div className="absolute top-3 right-3 z-10">
-                          <span className="text-[10px] font-mono px-2.5 py-1 rounded-full bg-emerald-950/90 border border-emerald-400/40 text-emerald-300 font-bold flex items-center gap-1.5">
-                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                            {p.stats}
-                          </span>
-                        </div>
-                        <div className="absolute bottom-3 left-3 right-3 z-10 space-y-1">
-                          <p className="text-xs font-bold text-white">Back-Stage Operativo Conectado</p>
-                          <p className="text-[11px] text-gray-300 line-clamp-2">
-                            {p.dualArchitecture.appPart.subtitle}
-                          </p>
-                        </div>
-                      </Link>
+                            <div className="px-3 py-2.5 bg-black/85 border-b border-white/10 flex items-center justify-between gap-2">
+                              <span className="text-[10px] font-mono px-2.5 py-0.5 rounded-full bg-amber-500/15 border border-amber-400/55 text-amber-300 font-bold uppercase tracking-wider truncate">
+                                🔒 2. WEBAPP (DEMO)
+                              </span>
+                              <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-950/90 border border-emerald-400/40 text-emerald-300 font-bold flex items-center gap-1 shrink-0">
+                                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                                +38% Ventas
+                              </span>
+                            </div>
+
+                            <div className="relative w-full aspect-[5/3] bg-[#0c1215] overflow-hidden">
+                              <Image
+                                src={p.dualArchitecture.appPart.image}
+                                alt={p.dualArchitecture.appPart.title}
+                                fill
+                                className="object-contain object-center group-hover/img:scale-[1.03] transition-transform duration-700"
+                                sizes="(max-width: 768px) 100vw, 35vw"
+                              />
+                            </div>
+
+                            <div className="p-3.5 bg-black/80 border-t border-white/10 space-y-1 flex-1">
+                              <p className="text-xs font-bold text-white">Back-Stage Operativo Conectado</p>
+                              <p className="text-[11px] text-gray-300 line-clamp-2 leading-snug">
+                                {p.dualArchitecture.appPart.subtitle}
+                              </p>
+                            </div>
+                          </Link>
+                        </>
+                      ) : (
+                        <>
+                          {/* GIOPRANA Web Editorial Card */}
+                          <Link
+                            href={`/proyectos/${p.slug}`}
+                            className="relative h-64 sm:h-72 rounded-2xl overflow-hidden bg-black/90 border border-[#D5B77B]/40 group/img shadow-2xl block"
+                          >
+                            <Image
+                              src={p.dualArchitecture.webPart.image}
+                              alt={p.dualArchitecture.webPart.title}
+                              fill
+                              className="object-cover object-center group-hover/img:scale-105 transition-transform duration-700"
+                              sizes="(max-width: 768px) 100vw, 35vw"
+                            />
+                            <div className="absolute inset-0 bg-gradient-to-t from-black via-black/30 to-transparent" />
+                            <div className="absolute top-3 left-3 right-3 z-10 flex items-center justify-between gap-2 flex-wrap">
+                              <span className="text-[10px] font-mono px-3 py-1 rounded-full bg-black/85 border border-[#D5B77B]/60 text-[#D5B77B] font-bold uppercase tracking-wider">
+                                🌐 1. SITIO WEB EDITORIAL
+                              </span>
+                            </div>
+                            <div className="absolute bottom-3 left-3 right-3 z-10 space-y-1">
+                              <p className="text-xs font-bold text-white">Front-Stage Público de Marca</p>
+                              <p className="text-[11px] text-gray-300 line-clamp-2">
+                                {p.dualArchitecture.webPart.subtitle}
+                              </p>
+                            </div>
+                          </Link>
+
+                          {/* GIOPRANA WebApp Privada Card */}
+                          <Link
+                            href={p.interactiveDemoRoute || `/proyectos/${p.slug}`}
+                            className="relative h-64 sm:h-72 rounded-2xl overflow-hidden bg-black/90 border border-[#9C75AF]/50 group/img shadow-2xl block"
+                          >
+                            <Image
+                              src={p.dualArchitecture.appPart.image}
+                              alt={p.dualArchitecture.appPart.title}
+                              fill
+                              className="object-cover object-top group-hover/img:scale-105 transition-transform duration-700"
+                              sizes="(max-width: 768px) 100vw, 35vw"
+                            />
+                            <div className="absolute inset-0 bg-gradient-to-t from-black via-black/35 to-transparent" />
+                            <div className="absolute top-3 left-3 right-3 z-10 flex items-center justify-between gap-1.5 flex-wrap">
+                              <span className="text-[10px] font-mono px-2.5 py-1 rounded-full bg-black/85 border border-[#C3A2D6]/60 text-[#C3A2D6] font-bold uppercase tracking-wider">
+                                📱 2. WEBAPP PRIVADA
+                              </span>
+                              <span className="text-[10px] font-mono px-2.5 py-1 rounded-full bg-emerald-950/90 border border-emerald-400/40 text-emerald-300 font-bold flex items-center gap-1.5">
+                                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                                {p.stats}
+                              </span>
+                            </div>
+                            <div className="absolute bottom-3 left-3 right-3 z-10 space-y-1">
+                              <p className="text-xs font-bold text-white">Back-Stage Operativo Conectado</p>
+                              <p className="text-[11px] text-gray-300 line-clamp-2">
+                                {p.dualArchitecture.appPart.subtitle}
+                              </p>
+                            </div>
+                          </Link>
+                        </>
+                      )}
                     </div>
 
                     {/* Right: Sales Pillar Details */}

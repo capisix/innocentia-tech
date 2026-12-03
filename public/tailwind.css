@@ -787,8 +787,14 @@
   .table {
     display: table;
   }
+  .aspect-\[5\/3\] {
+    aspect-ratio: 5/3;
+  }
   .aspect-\[9\/16\] {
     aspect-ratio: 9/16;
+  }
+  .aspect-\[16\/10\] {
+    aspect-ratio: 16/10;
   }
   .aspect-\[21\/9\] {
     aspect-ratio: 21/9;
@@ -1899,6 +1905,9 @@
   .border-\[\#A4BD91\]\/50 {
     border-color: color-mix(in oklab, #A4BD91 50%, transparent);
   }
+  .border-\[\#A4BD91\]\/55 {
+    border-color: color-mix(in oklab, #A4BD91 55%, transparent);
+  }
   .border-\[\#A4BD91\]\/60 {
     border-color: color-mix(in oklab, #A4BD91 60%, transparent);
   }
@@ -2022,8 +2031,8 @@
   .border-amber-400\/50 {
     border-color: color-mix(in oklab, var(--color-amber-400) 50%, transparent);
   }
-  .border-amber-400\/60 {
-    border-color: color-mix(in oklab, var(--color-amber-400) 60%, transparent);
+  .border-amber-400\/55 {
+    border-color: color-mix(in oklab, var(--color-amber-400) 55%, transparent);
   }
   .border-amber-400\/80 {
     border-color: color-mix(in oklab, var(--color-amber-400) 80%, transparent);
@@ -2325,11 +2334,20 @@
   .bg-\[\#0F141C\] {
     background-color: #0F141C;
   }
+  .bg-\[\#0a1013\] {
+    background-color: #0a1013;
+  }
   .bg-\[\#0a1715\] {
     background-color: #0a1715;
   }
+  .bg-\[\#0b1114\] {
+    background-color: #0b1114;
+  }
   .bg-\[\#0b1917\] {
     background-color: #0b1917;
+  }
+  .bg-\[\#0c1215\] {
+    background-color: #0c1215;
   }
   .bg-\[\#0c1917\] {
     background-color: #0c1917;
@@ -2565,8 +2583,14 @@
   .bg-\[\#050508\] {
     background-color: #050508;
   }
+  .bg-\[\#071110\] {
+    background-color: #071110;
+  }
   .bg-\[\#071210\] {
     background-color: #071210;
+  }
+  .bg-\[\#081211\] {
+    background-color: #081211;
   }
   .bg-\[\#081715\]\/95 {
     background-color: color-mix(in oklab, #081715 95%, transparent);
@@ -7138,6 +7162,13 @@
       }
     }
   }
+  .group-hover\/img\:scale-\[1\.03\] {
+    &:is(:where(.group\/img):hover *) {
+      @media (hover: hover) {
+        scale: 1.03;
+      }
+    }
+  }
   .group-hover\/swatch\:opacity-100 {
     &:is(:where(.group\/swatch):hover *) {
       @media (hover: hover) {
@@ -7498,6 +7529,13 @@
     &:hover {
       @media (hover: hover) {
         border-color: color-mix(in oklab, #FFD166 60%, transparent);
+      }
+    }
+  }
+  .hover\:border-amber-300 {
+    &:hover {
+      @media (hover: hover) {
+        border-color: var(--color-amber-300);
       }
     }
   }

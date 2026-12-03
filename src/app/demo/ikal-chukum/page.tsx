@@ -503,12 +503,12 @@ export default function IkalChukumDualDemoPage() {
                     </p>
                   </div>
 
-                  <div className="relative h-44 rounded-2xl overflow-hidden border border-white/15">
+                  <div className="relative w-full aspect-[5/3] rounded-2xl overflow-hidden border border-white/15 bg-[#0b1114]">
                     <Image
                       src="/images/apps/ikal_webapp_dashboard.png"
                       alt="WebApp Operativa IKAL CHUKUM"
                       fill
-                      className="object-cover object-top"
+                      className="object-contain object-center"
                     />
                   </div>
 
