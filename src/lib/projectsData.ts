@@ -610,7 +610,7 @@ export const PROJECTS_DATA: ProjectCaseStudy[] = [
     title: "Taquería Larry",
     subtitle: "Plataforma multi-sucursales, punto de venta (POS) en tiempo real, control de inventario de cocina, corte de caja y pedidos e-commerce para Taquería Larry por Daniel Torre.",
     headline: "Sistema Multi-Sucursales POS, Control de Almacén & E-Commerce Gastronómico para Taquería Larry",
-    image: "/images/apps/app_multisistema.png",
+    image: "/images/apps/app_tacoslarry.png",
     tag: "GASTRONOMÍA & SISTEMA POS MULTI-SUCURSAL",
     stats: "En Producción 100%",
     category: "Gastronomía, Retail & Punto de Venta",
