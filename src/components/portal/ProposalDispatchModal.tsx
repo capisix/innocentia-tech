@@ -113,6 +113,8 @@ export const ProposalDispatchModal: React.FC<ProposalDispatchModalProps> = ({
   const vendorCode = proposalData.vendorCode || "INN-COM-01";
   const proposalUrl = `https://innocentia.tech/crear-proyecto?ref=${folio}&cli=${proposalData.clientId || "CLI-01"}`;
 
+  const proposalComments = proposalData.comments?.trim() || "";
+
   // WhatsApp formatted copy
   const whatsappMessage = `🚀 *PROPUESTA COMERCIAL OFICIAL • INNOCENTIA TECH*
 ━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -132,7 +134,7 @@ export const ProposalDispatchModal: React.FC<ProposalDispatchModalProps> = ({
 💰 *INVERSIÓN ESTIMADA:*
 • *Total Cotizado:* $${total.toLocaleString()} MXN
 • *Tratamiento IVA:* Por confirmar / sujeto a validación fiscal
-${proposalData.extras && proposalData.extras.length > 0 ? `\n📦 *ALCANCE & ENTREGABLES INCLUIDOS:*\n${proposalData.extras.map((e) => `• ${e}`).join("\n")}\n` : ""}
+${proposalData.extras && proposalData.extras.length > 0 ? `\n📦 *ALCANCE & ENTREGABLES INCLUIDOS:*\n${proposalData.extras.map((e) => `• ${e}`).join("\n")}\n` : ""}${proposalComments ? `\n📝 *COMENTARIOS Y NOTAS:*\n${proposalComments}\n` : ""}
 💼 *ASESOR ASIGNADO:*
 • *Asesor:* ${vendor} (${vendorCode})
 
@@ -152,7 +154,7 @@ DATOS GENERALES DE LA PROPUESTA:
 - Empresa: ${company}
 - Modalidad: ${proposalData.modalityTag || "Desarrollo por Proyecto / MVP a Medida"}
 - Inversión Estimada: $${total.toLocaleString()} MXN
-${proposalData.extras && proposalData.extras.length > 0 ? `\nENTREGABLES Y MÓDULOS INCLUIDOS:\n${proposalData.extras.map((e) => `- ${e}`).join("\n")}\n` : ""}
+${proposalData.extras && proposalData.extras.length > 0 ? `\nENTREGABLES Y MÓDULOS INCLUIDOS:\n${proposalData.extras.map((e) => `- ${e}`).join("\n")}\n` : ""}${proposalComments ? `\nCOMENTARIOS Y NOTAS ADICIONALES:\n${proposalComments}\n` : ""}
 ASESOR COMERCIAL VINCULADO:
 - Asesor: ${vendor} (${vendorCode})
 - WhatsApp Soporte: +52 960 177 1556
@@ -247,6 +249,17 @@ https://innocentia.tech`;
             </span>
           </div>
         </div>
+
+        {proposalComments && (
+          <div className="p-3.5 rounded-2xl bg-[#00D1FF]/5 border border-[#00D1FF]/30 space-y-1">
+            <span className="text-[9px] font-mono text-[#00D1FF] uppercase font-bold block">
+              📝 Comentarios y Notas Incluidos en Propuesta:
+            </span>
+            <p className="text-xs font-mono text-gray-200 whitespace-pre-wrap leading-relaxed">
+              {proposalComments}
+            </p>
+          </div>
+        )}
 
         {/* Status in Portal Badge */}
         <div className="flex items-center justify-between p-3 rounded-2xl bg-purple-500/10 border border-purple-500/30 text-xs font-mono">

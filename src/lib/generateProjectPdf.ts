@@ -28,12 +28,23 @@ export interface ProjectPdfData {
   // Breakdown
   quoteItems?: ProposalQuoteItem[];
   subtotal?: number;
+  discountPercent?: number;
+  discountAmount?: number;
   total?: number;
   currency?: string;
   ivaNote?: string;
+  extras?: string[];
+  extrasCost?: number;
+  basePrice?: number;
+  monthlyPrice?: number;
+  designPrice?: number;
+  tier?: string;
+  designTier?: string;
+  vendorCommission?: number;
 
   // Scope & Conditions
   description?: string;
+  comments?: string;
   scopeItems?: ProposalScopeItem[];
   scopeValidationText?: string;
   agreedConditions?: string[];
@@ -157,6 +168,16 @@ export function generateProjectPdf(data: ProjectPdfData) {
   // Real Scannable QR Code pointing to innocentia.tech / online proposal
   const targetQrUrl = data.qrUrl || "https://innocentia.tech";
   const qrCodeSvg = generateRealQrSvg(targetQrUrl);
+
+  const escapeHtml = (str: string) =>
+    str
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+
+  const cleanComments = data.comments ? data.comments.trim() : "";
 
   const htmlContent = `
 <!DOCTYPE html>
@@ -687,6 +708,12 @@ export function generateProjectPdf(data: ProjectPdfData) {
             <span>Subtotal</span>
             <strong>$${subtotal.toLocaleString("es-MX", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${currency}</strong>
           </div>
+          ${data.discountPercent && data.discountAmount ? `
+          <div class="subtotal-line" style="padding-top: 0; color: #FB7185; font-weight: 700;">
+            <span>Descuento Comercial (-${data.discountPercent}%)</span>
+            <span>-$${data.discountAmount.toLocaleString("es-MX", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${currency}</span>
+          </div>
+          ` : ""}
           <div class="subtotal-line" style="padding-top: 0; color: #64748B; font-size: 11px;">
             <span>Impuestos</span>
             <span>Precios netos / Sujeto a IVA en caso de requerir comprobante fiscal</span>
@@ -700,6 +727,14 @@ export function generateProjectPdf(data: ProjectPdfData) {
         </div>
 
         <div class="moneda-tag">MONEDA: ${currency} (Pesos Mexicanos)</div>
+
+        ${cleanComments ? `
+        <!-- Card: Comentarios y Notas Adicionales -->
+        <div class="dark-card" style="margin-top: 16px; border-left: 3px solid #00D1FF; background: rgba(0, 209, 255, 0.04);">
+          <div class="card-title-cyan" style="margin-bottom: 8px;">Comentarios y Notas de la Cotización</div>
+          <div style="font-size: 12.5px; color: #E2E8F0; line-height: 1.55; white-space: pre-wrap;">${escapeHtml(cleanComments)}</div>
+        </div>
+        ` : ""}
       </div>
 
       <!-- Footer -->

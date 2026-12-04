@@ -26,15 +26,47 @@ import {
   Paintbrush,
   Flame,
   Rocket,
+  Clock,
+  MessageSquare,
+  Share2,
 } from "../../lib/icons";
 import { ProposalDispatchModal } from "./ProposalDispatchModal";
-import { ProjectPdfData, ProposalQuoteItem } from "../../lib/generateProjectPdf";
+import { ProjectPdfData, ProposalQuoteItem, ProposalScopeItem } from "../../lib/generateProjectPdf";
+
+type BillingUnit = "unico" | "mes" | "semana" | "dia" | "hora";
+
+interface ExtraDurationConfig {
+  unit: BillingUnit;
+  quantity: number;
+}
 
 interface CustomExtra {
   id: string;
   name: string;
   price: number;
+  unit?: BillingUnit;
+  quantity?: number;
 }
+
+const getUnitLabel = (unit: BillingUnit, qty: number): string => {
+  if (unit === "mes") return qty === 1 ? "mes" : "meses";
+  if (unit === "semana") return qty === 1 ? "semana" : "semanas";
+  if (unit === "dia") return qty === 1 ? "día" : "días";
+  if (unit === "hora") return qty === 1 ? "hora" : "horas";
+  return "";
+};
+
+const getUnitShort = (unit: BillingUnit): string => {
+  if (unit === "mes") return "/mes";
+  if (unit === "semana") return "/sem";
+  if (unit === "dia") return "/día";
+  if (unit === "hora") return "/hr";
+  return "";
+};
+
+const DEFAULT_EXTRAS_DURATIONS: { [key: string]: ExtraDurationConfig } = {
+  social_media_management: { unit: "mes", quantity: 3 },
+};
 
 const DEFAULT_EXTRAS_PRICES: { [key: string]: number } = {
   // Módulos Tecnológicos & Software
@@ -52,6 +84,7 @@ const DEFAULT_EXTRAS_PRICES: { [key: string]: number } = {
   brand_naming: 8500,
   brand_logo: 12000,
   marketing_campaign: 16000,
+  social_media_management: 8000,
 };
 
 export default function InternalPricingMatrix({
@@ -88,6 +121,9 @@ export default function InternalPricingMatrix({
   // Individual Module Prices (Default to catalog established prices, editable individually)
   const [extraPrices, setExtraPrices] = useState<{ [key: string]: number }>(DEFAULT_EXTRAS_PRICES);
 
+  // Optional Time / Duration Billing per Module (e.g., $8,000/mes × 3 meses)
+  const [extraDurations, setExtraDurations] = useState<{ [key: string]: ExtraDurationConfig }>(DEFAULT_EXTRAS_DURATIONS);
+
   // Preset Extras Selected
   const [selectedExtras, setSelectedExtras] = useState<{ [key: string]: boolean }>({
     // Software
@@ -104,15 +140,21 @@ export default function InternalPricingMatrix({
     brand_naming: false,
     brand_logo: false,
     marketing_campaign: false,
+    social_media_management: false,
   });
 
   // Custom User-Defined Extras
   const [customExtrasList, setCustomExtrasList] = useState<CustomExtra[]>([]);
   const [newExtraName, setNewExtraName] = useState("");
   const [newExtraPrice, setNewExtraPrice] = useState("");
+  const [newExtraUnit, setNewExtraUnit] = useState<BillingUnit>("unico");
+  const [newExtraQuantity, setNewExtraQuantity] = useState<number>(3);
 
   // Commercial Discount
   const [discountPercent, setDiscountPercent] = useState<number>(0);
+
+  // Additional Quotation Comments / Notes
+  const [quoteComments, setQuoteComments] = useState<string>("");
 
   // Lead parser supporting previous quotes and Sra. Corina's exact 11-module quotation ($86,300 MXN)
   const parseLead = useCallback((lead: any) => {
@@ -166,6 +208,7 @@ export default function InternalPricingMatrix({
         brand_naming: true,
         brand_logo: true,
         marketing_campaign: false,
+        social_media_management: false,
         whatsapp_bot: true,
         stripe_payments: true,
         cloud_infra: true,
@@ -175,6 +218,8 @@ export default function InternalPricingMatrix({
         multi_language: true,
         domain_ssl: true,
       });
+      setExtraDurations(DEFAULT_EXTRAS_DURATIONS);
+      setQuoteComments("");
       setCustomExtrasList([]);
       setCalcClientName("Sra. Corina (Hotel Venezuela)");
       setCalcClientCompany("Hotel Venezuela");
@@ -281,10 +326,12 @@ export default function InternalPricingMatrix({
       if (restoredQuote.customBasePrice !== undefined) setCustomBasePrice(restoredQuote.customBasePrice);
       if (restoredQuote.customDesignPrice !== undefined) setCustomDesignPrice(restoredQuote.customDesignPrice);
       if (restoredQuote.customMonthlyPrice !== undefined) setCustomMonthlyPrice(restoredQuote.customMonthlyPrice);
-      if (restoredQuote.extraPrices) setExtraPrices(restoredQuote.extraPrices);
-      if (restoredQuote.selectedExtras) setSelectedExtras(restoredQuote.selectedExtras);
+      if (restoredQuote.extraPrices) setExtraPrices((prev) => ({ ...prev, ...restoredQuote.extraPrices }));
+      if (restoredQuote.extraDurations) setExtraDurations({ ...DEFAULT_EXTRAS_DURATIONS, ...restoredQuote.extraDurations });
+      if (restoredQuote.selectedExtras) setSelectedExtras((prev) => ({ ...prev, ...restoredQuote.selectedExtras }));
       if (restoredQuote.customExtrasList) setCustomExtrasList(restoredQuote.customExtrasList);
       if (restoredQuote.discountPercent !== undefined) setDiscountPercent(restoredQuote.discountPercent);
+      if (restoredQuote.quoteComments !== undefined) setQuoteComments(restoredQuote.quoteComments);
 
       if (restoredQuote.isFromProject && restoredQuote.budget) {
         setCalcModalidad("proyecto");
@@ -393,6 +440,15 @@ export default function InternalPricingMatrix({
       desc: "Estrategia de lanzamiento comercial, segmentación de audiencia objetivo, copies persuasivos y creativos visuales.",
       tag: "Growth",
       badge: "Lanzamiento & Ads",
+    },
+    {
+      id: "social_media_management",
+      name: "Manejo de Redes Sociales & Contenido",
+      defaultPrice: DEFAULT_EXTRAS_PRICES.social_media_management,
+      icon: Share2,
+      desc: "Gestión integral de redes sociales, calendario editorial, diseño de publicaciones, reels, copywriting y reporte mensual de métricas.",
+      tag: "Mensual",
+      badge: "Precio por Mes × Tiempo",
     },
   ];
 
@@ -516,23 +572,60 @@ export default function InternalPricingMatrix({
   const isMonthlyPriceEdited = calcModalidad === "renta" && customMonthlyPrice !== null && customMonthlyPrice !== autoMonthlyCost;
   const isDesignPriceEdited = customDesignPrice !== null && customDesignPrice !== autoDesignCost;
 
+  // Helper: Effective line total & formatted period suffix for timed modules
+  const getExtraDuration = (id: string): ExtraDurationConfig => {
+    return extraDurations[id] || { unit: "unico", quantity: 1 };
+  };
+
+  const getExtraEffectiveTotal = (id: string, unitPrice: number): number => {
+    const dur = getExtraDuration(id);
+    if (dur.unit !== "unico") {
+      return unitPrice * Math.max(1, dur.quantity || 1);
+    }
+    return unitPrice;
+  };
+
+  const getExtraDurationSuffix = (id: string, unitPrice: number): string => {
+    const dur = getExtraDuration(id);
+    if (dur.unit !== "unico") {
+      const qty = Math.max(1, dur.quantity || 1);
+      return ` ($${unitPrice.toLocaleString()} MXN${getUnitShort(dur.unit)} × ${qty} ${getUnitLabel(dur.unit, qty)})`;
+    }
+    return "";
+  };
+
+  const getCustomExtraTotal = (item: CustomExtra): number => {
+    if (item.unit && item.unit !== "unico") {
+      return item.price * Math.max(1, item.quantity || 1);
+    }
+    return item.price;
+  };
+
+  const getCustomExtraSuffix = (item: CustomExtra): string => {
+    if (item.unit && item.unit !== "unico") {
+      const qty = Math.max(1, item.quantity || 1);
+      return ` ($${item.price.toLocaleString()} MXN${getUnitShort(item.unit)} × ${qty} ${getUnitLabel(item.unit, qty)})`;
+    }
+    return "";
+  };
+
   // Calculate branding extras cost
   const brandingCost = brandingCatalog.reduce((acc, extra) => {
     const currentPrice = extraPrices[extra.id] !== undefined ? extraPrices[extra.id] : extra.defaultPrice;
-    return selectedExtras[extra.id] ? acc + currentPrice : acc;
+    return selectedExtras[extra.id] ? acc + getExtraEffectiveTotal(extra.id, currentPrice) : acc;
   }, 0);
 
   // Calculate tech extras cost
   const techExtrasCost = techCatalog.reduce((acc, extra) => {
     const currentPrice = extraPrices[extra.id] !== undefined ? extraPrices[extra.id] : extra.defaultPrice;
-    return selectedExtras[extra.id] ? acc + currentPrice : acc;
+    return selectedExtras[extra.id] ? acc + getExtraEffectiveTotal(extra.id, currentPrice) : acc;
   }, 0);
 
   // Total preset extras cost
   const presetExtrasCost = brandingCost + techExtrasCost;
 
   // Calculate custom extras cost
-  const customExtrasCost = customExtrasList.reduce((acc, item) => acc + item.price, 0);
+  const customExtrasCost = customExtrasList.reduce((acc, item) => acc + getCustomExtraTotal(item), 0);
   const totalExtrasCost = presetExtrasCost + customExtrasCost;
 
   const selectedBrandingCount = brandingCatalog.filter((e) => selectedExtras[e.id]).length;
@@ -579,6 +672,21 @@ export default function InternalPricingMatrix({
     }));
   };
 
+  // Update Individual Module Duration / Periodicity
+  const handleUpdateExtraDuration = (id: string, unit: BillingUnit, quantity: number) => {
+    const validQty = Math.max(1, isNaN(quantity) ? 1 : Math.floor(quantity));
+    setExtraDurations((prev) => ({
+      ...prev,
+      [id]: { unit, quantity: unit === "unico" ? 1 : validQty },
+    }));
+    if (unit !== "unico") {
+      setSelectedExtras((prev) => ({
+        ...prev,
+        [id]: true,
+      }));
+    }
+  };
+
   // Reset Individual Module Price
   const handleResetExtraPrice = (id: string) => {
     setExtraPrices((prev) => ({
@@ -593,23 +701,37 @@ export default function InternalPricingMatrix({
     setCustomMonthlyPrice(null);
     setCustomDesignPrice(null);
     setExtraPrices(DEFAULT_EXTRAS_PRICES);
+    setExtraDurations(DEFAULT_EXTRAS_DURATIONS);
     setDiscountPercent(0);
   };
 
-  // Add Custom Extra
+  // Add Custom Extra (Supports one-time or periodic pricing e.g. $8,000/mes × 3 meses)
   const handleAddCustomExtra = (e: React.FormEvent) => {
     e.preventDefault();
     if (!newExtraName.trim() || !newExtraPrice || isNaN(Number(newExtraPrice))) return;
 
+    const validQty = newExtraUnit === "unico" ? 1 : Math.max(1, Math.floor(newExtraQuantity || 1));
     const newItem: CustomExtra = {
       id: `custom_${Date.now()}`,
       name: newExtraName.trim(),
       price: Math.max(0, Number(newExtraPrice)),
+      unit: newExtraUnit,
+      quantity: validQty,
     };
 
     setCustomExtrasList((prev) => [...prev, newItem]);
     setNewExtraName("");
     setNewExtraPrice("");
+    setNewExtraUnit("unico");
+    setNewExtraQuantity(3);
+  };
+
+  // Update quantity of an existing Custom Extra
+  const handleUpdateCustomExtraQuantity = (id: string, quantity: number) => {
+    const validQty = Math.max(1, isNaN(quantity) ? 1 : Math.floor(quantity));
+    setCustomExtrasList((prev) =>
+      prev.map((item) => (item.id === id ? { ...item, quantity: validQty } : item))
+    );
   };
 
   // Remove Custom Extra
@@ -623,10 +745,18 @@ export default function InternalPricingMatrix({
       .filter((e) => selectedExtras[e.id])
       .map((e) => {
         const curPrice = extraPrices[e.id] !== undefined ? extraPrices[e.id] : e.defaultPrice;
+        const effectiveTotal = getExtraEffectiveTotal(e.id, curPrice);
+        const durSuffix = getExtraDurationSuffix(e.id, curPrice);
         const details = e.id === "brand_identity" ? " (Estudio de mercado + 3 propuestas)" : "";
-        return `${e.name}${details} (+$ ${curPrice.toLocaleString()} MXN)`;
+        return `${e.name}${details}${durSuffix} (+$ ${effectiveTotal.toLocaleString()} MXN)`;
       })
-      .concat(customExtrasList.map((c) => `${c.name} (+$ ${c.price.toLocaleString()} MXN)`));
+      .concat(
+        customExtrasList.map((c) => {
+          const effectiveTotal = getCustomExtraTotal(c);
+          const durSuffix = getCustomExtraSuffix(c);
+          return `${c.name}${durSuffix} (+$ ${effectiveTotal.toLocaleString()} MXN)`;
+        })
+      );
 
     // Construct formal quote items for PDF breakdown table
     const quoteItems: ProposalQuoteItem[] = [];
@@ -644,22 +774,28 @@ export default function InternalPricingMatrix({
     }
     brandingCatalog.filter((e) => selectedExtras[e.id]).forEach((e) => {
       const curPrice = extraPrices[e.id] !== undefined ? extraPrices[e.id] : e.defaultPrice;
+      const effectiveTotal = getExtraEffectiveTotal(e.id, curPrice);
+      const durSuffix = getExtraDurationSuffix(e.id, curPrice);
       quoteItems.push({
-        concept: e.id === "brand_identity" ? `${e.name} (Estudio + 3 Propuestas)` : e.name,
-        amount: curPrice,
+        concept: (e.id === "brand_identity" ? `${e.name} (Estudio + 3 Propuestas)` : e.name) + durSuffix,
+        amount: effectiveTotal,
       });
     });
     techCatalog.filter((e) => selectedExtras[e.id]).forEach((e) => {
       const curPrice = extraPrices[e.id] !== undefined ? extraPrices[e.id] : e.defaultPrice;
+      const effectiveTotal = getExtraEffectiveTotal(e.id, curPrice);
+      const durSuffix = getExtraDurationSuffix(e.id, curPrice);
       quoteItems.push({
-        concept: e.name,
-        amount: curPrice,
+        concept: `${e.name}${durSuffix}`,
+        amount: effectiveTotal,
       });
     });
     customExtrasList.forEach((c) => {
+      const effectiveTotal = getCustomExtraTotal(c);
+      const durSuffix = getCustomExtraSuffix(c);
       quoteItems.push({
-        concept: c.name,
-        amount: c.price,
+        concept: `${c.name}${durSuffix}`,
+        amount: effectiveTotal,
       });
     });
 
@@ -689,7 +825,15 @@ export default function InternalPricingMatrix({
     }
 
     if (selectedExtras.marketing_campaign) {
-      addScope("Estrategia de lanzamiento y campaña de marketing digital, segmentación de audiencias y creativos publicitarios.");
+      const mDur = getExtraDuration("marketing_campaign");
+      const periodTxt = mDur.unit !== "unico" ? ` (Duración: ${mDur.quantity} ${getUnitLabel(mDur.unit, mDur.quantity)})` : "";
+      addScope(`Estrategia de lanzamiento y campaña de marketing digital, segmentación de audiencias y creativos publicitarios${periodTxt}.`);
+    }
+
+    if (selectedExtras.social_media_management) {
+      const sDur = getExtraDuration("social_media_management");
+      const periodTxt = sDur.unit !== "unico" ? ` durante ${sDur.quantity} ${getUnitLabel(sDur.unit, sDur.quantity)}` : "";
+      addScope(`Manejo integral de redes sociales, calendario editorial, creación de contenido gráfico/reels y reportes de métricas${periodTxt}.`);
     }
 
     // 2. UI/UX Design Deliverables
@@ -718,7 +862,8 @@ export default function InternalPricingMatrix({
     }
 
     customExtrasList.forEach((c) => {
-      addScope(`Módulo a la medida: ${c.name}`);
+      const durTxt = c.unit && c.unit !== "unico" ? ` (${c.quantity || 1} ${getUnitLabel(c.unit, c.quantity || 1)})` : "";
+      addScope(`Módulo a la medida: ${c.name}${durTxt}`);
     });
 
     // Determine assigned vendor and seller ID
@@ -791,6 +936,7 @@ export default function InternalPricingMatrix({
       discountPercent: discountPercent > 0 ? discountPercent : undefined,
       discountAmount: discountPercent > 0 ? discountAmount : undefined,
       total: finalTotal,
+      comments: quoteComments.trim() || undefined,
       vendorName: chosenVendorName,
       vendorCode: chosenVendorCode,
       vendorCommission: comisionVendedor,
@@ -825,9 +971,11 @@ export default function InternalPricingMatrix({
       customMonthlyPrice,
       customDesignPrice,
       extraPrices,
+      extraDurations,
       selectedExtras,
       customExtrasList,
       discountPercent,
+      quoteComments,
       budget: finalTotal,
       vendorName: chosenVendorName,
       vendorCode: chosenVendorCode,
@@ -891,18 +1039,28 @@ export default function InternalPricingMatrix({
       .filter((e) => selectedExtras[e.id])
       .map((e) => {
         const curPrice = extraPrices[e.id] !== undefined ? extraPrices[e.id] : e.defaultPrice;
+        const effectiveTotal = getExtraEffectiveTotal(e.id, curPrice);
+        const durSuffix = getExtraDurationSuffix(e.id, curPrice);
         const details = e.id === "brand_identity" ? " (Estudio de mercado + 3 propuestas)" : "";
-        return `  • ${e.name}${details}: +$${curPrice.toLocaleString()} MXN`;
+        return `  • ${e.name}${details}${durSuffix}: +$${effectiveTotal.toLocaleString()} MXN`;
       });
 
     const includedTech = techCatalog
       .filter((e) => selectedExtras[e.id])
       .map((e) => {
         const curPrice = extraPrices[e.id] !== undefined ? extraPrices[e.id] : e.defaultPrice;
-        return `  • ${e.name}: +$${curPrice.toLocaleString()} MXN`;
+        const effectiveTotal = getExtraEffectiveTotal(e.id, curPrice);
+        const durSuffix = getExtraDurationSuffix(e.id, curPrice);
+        return `  • ${e.name}${durSuffix}: +$${effectiveTotal.toLocaleString()} MXN`;
       });
 
-    const includedCustom = customExtrasList.map((c) => `  • ${c.name} (A la medida): +$${c.price.toLocaleString()} MXN`);
+    const includedCustom = customExtrasList.map((c) => {
+      const effectiveTotal = getCustomExtraTotal(c);
+      const durSuffix = getCustomExtraSuffix(c);
+      return `  • ${c.name} (A la medida)${durSuffix}: +$${effectiveTotal.toLocaleString()} MXN`;
+    });
+
+    const cleanNotes = quoteComments.trim();
 
     const quoteText = `*PROPUESTA COMERCIAL FORMAL • INNOCENTIA TECH*
 ----------------------------------------
@@ -915,7 +1073,7 @@ export default function InternalPricingMatrix({
 ${basePrice > 0 ? `• Software Base: $${basePrice.toLocaleString()} MXN${isBasePriceEdited ? " (Precio Personalizado)" : ""}\n` : ""}• Diseño UI/UX (${calcDiseno}): ${designPrice > 0 ? `+$${designPrice.toLocaleString()} MXN` : "Incluido en Base"}
 ${includedBranding.length > 0 ? `• Zona de Branding & Estrategia de Marca:\n${includedBranding.join("\n")}\n` : ""}${includedTech.length > 0 ? `• Módulos Tecnológicos & Software:\n${includedTech.join("\n")}\n` : ""}${includedCustom.length > 0 ? `• Extras a la Medida:\n${includedCustom.join("\n")}\n` : ""}${includedBranding.length === 0 && includedTech.length === 0 && includedCustom.length === 0 ? "• Módulos Adicionales: Ninguno\n" : ""}
 *Subtotal:* $${subtotalInvestment.toLocaleString()} MXN
-${discountPercent > 0 ? `*Descuento Comercial (-${discountPercent}%):* -$${discountAmount.toLocaleString()} MXN\n` : ""}*INVERSIÓN FINAL:* $${finalTotal.toLocaleString()} MXN${calcModalidad === "renta" ? `\n*Renta Mensual:* $${monthlyPrice.toLocaleString()} MXN/mes` : ""}
+${discountPercent > 0 ? `*Descuento Comercial (-${discountPercent}%):* -$${discountAmount.toLocaleString()} MXN\n` : ""}*INVERSIÓN FINAL:* $${finalTotal.toLocaleString()} MXN${calcModalidad === "renta" ? `\n*Renta Mensual:* $${monthlyPrice.toLocaleString()} MXN/mes` : ""}${cleanNotes ? `\n\n*COMENTARIOS Y NOTAS ADICIONALES:*\n${cleanNotes}` : ""}
 
 *Asesor(a):* ${calcVendorName} (${calcVendorCode})
 *Garantía:* Calidad de nivel internacional, propiedad intelectual 100% y soporte prioritario.`;
@@ -1204,9 +1362,10 @@ ${discountPercent > 0 ? `*Descuento Comercial (-${discountPercent}%):* -$${disco
               ✧ Servicios integrales de construcción de marca, identidad verbal, diseño gráfico y campañas de atracción para empresas que nacen desde cero o realizan rebranding:
             </p>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-1">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 pt-1">
               {brandingCatalog.map((service) => {
                 const IconComponent = service.icon || Palette;
+                const isMonthlyDefault = DEFAULT_EXTRAS_DURATIONS[service.id]?.unit === "mes";
                 return (
                   <div
                     key={service.id}
@@ -1227,7 +1386,7 @@ ${discountPercent > 0 ? `*Descuento Comercial (-${discountPercent}%):* -$${disco
                     <div className="pt-2 border-t border-white/10 flex items-center justify-between">
                       <span className="text-[10px] font-mono text-gray-400">Inversión Lista:</span>
                       <strong className="text-xs font-mono text-purple-300">
-                        ${service.defaultPrice.toLocaleString()} MXN
+                        ${service.defaultPrice.toLocaleString()} MXN{isMonthlyDefault ? "/mes" : ""}
                       </strong>
                     </div>
                   </div>
@@ -1602,7 +1761,7 @@ ${discountPercent > 0 ? `*Descuento Comercial (-${discountPercent}%):* -$${disco
                 </div>
               </div>
 
-              {/* 2. ZONA DE BRANDING & IDENTIDAD DE MARCA (4 MÓDULOS) */}
+              {/* 2. ZONA DE BRANDING & IDENTIDAD DE MARCA (5 MÓDULOS + TIEMPO) */}
               <div className="p-4 sm:p-5 rounded-2xl bg-purple-950/20 border border-purple-500/40 space-y-4 shadow-[0_0_20px_rgba(168,85,247,0.08)]">
                 <div className="flex items-center justify-between border-b border-purple-500/20 pb-3">
                   <div className="flex items-center gap-2">
@@ -1619,7 +1778,7 @@ ${discountPercent > 0 ? `*Descuento Comercial (-${discountPercent}%):* -$${disco
                 </div>
 
                 <p className="text-[11px] font-mono text-gray-300">
-                  ✧ Selección de servicios de identidad verbal y visual, naming, logotipo y campañas. Edita el precio individual libremente según el paquete acordado:
+                  ✧ Selección de servicios de identidad, logotipo, campañas y manejo de redes. Edita el precio individual o activa <strong className="text-purple-300">⏱️ Tiempo (por mes/semana)</strong> para multiplicar automáticamente (ej. 3 meses):
                 </p>
 
                 {/* Branding Catalog Grid */}
@@ -1629,12 +1788,18 @@ ${discountPercent > 0 ? `*Descuento Comercial (-${discountPercent}%):* -$${disco
                     const isChecked = !!selectedExtras[extra.id];
                     const currentPrice = extraPrices[extra.id] !== undefined ? extraPrices[extra.id] : extra.defaultPrice;
                     const isPriceModified = currentPrice !== extra.defaultPrice;
+                    const dur = getExtraDuration(extra.id);
+                    const isTimed = dur.unit !== "unico";
+                    const lineTotal = getExtraEffectiveTotal(extra.id, currentPrice);
+                    const isWideCard = extra.id === "social_media_management";
 
                     return (
                       <div
                         key={extra.id}
                         onClick={() => togglePresetExtra(extra.id)}
                         className={`p-3.5 rounded-2xl border transition-all flex flex-col justify-between gap-2.5 cursor-pointer select-none ${
+                          isWideCard ? "sm:col-span-2" : ""
+                        } ${
                           isChecked
                             ? "bg-purple-500/15 border-purple-400 shadow-[0_0_15px_rgba(168,85,247,0.2)]"
                             : "bg-white/[0.02] border-white/10 hover:border-purple-500/30"
@@ -1681,50 +1846,135 @@ ${discountPercent > 0 ? `*Descuento Comercial (-${discountPercent}%):* -$${disco
                           />
                         </div>
 
-                        {/* Editable Price Bar */}
+                        {/* Editable Price Bar + Time Toggle */}
                         <div
                           onClick={(e) => e.stopPropagation()}
-                          className="pt-2 border-t border-white/10 flex items-center justify-between gap-2 text-xs font-mono"
+                          className="pt-2 border-t border-white/10 space-y-2 text-xs font-mono"
                         >
-                          <div className="flex items-center gap-1.5">
-                            <span className="text-[10px] text-gray-400">Precio:</span>
-                            {isPriceModified && (
+                          <div className="flex items-center justify-between gap-2 flex-wrap">
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                              <span className="text-[10px] text-gray-400">
+                                {isTimed ? `Precio${getUnitShort(dur.unit)}:` : "Precio:"}
+                              </span>
+                              {isPriceModified && (
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    handleResetExtraPrice(extra.id);
+                                  }}
+                                  className="text-[9px] text-amber-300 hover:text-white flex items-center gap-0.5 cursor-pointer"
+                                  title={`Restaurar precio de lista (${extra.defaultPrice.toLocaleString()} MXN)`}
+                                >
+                                  <RotateCcw className="w-2.5 h-2.5" />
+                                  <span>Lista</span>
+                                </button>
+                              )}
                               <button
                                 type="button"
                                 onClick={(e) => {
                                   e.stopPropagation();
-                                  handleResetExtraPrice(extra.id);
+                                  if (isTimed) {
+                                    handleUpdateExtraDuration(extra.id, "unico", 1);
+                                  } else {
+                                    handleUpdateExtraDuration(extra.id, "mes", 3);
+                                  }
                                 }}
-                                className="text-[9px] text-amber-300 hover:text-white flex items-center gap-0.5 cursor-pointer"
-                                title={`Restaurar precio de lista (${extra.defaultPrice.toLocaleString()} MXN)`}
+                                className={`px-2 py-0.5 rounded-md text-[9px] font-bold border transition-all flex items-center gap-1 cursor-pointer ${
+                                  isTimed
+                                    ? "bg-purple-500/30 text-purple-200 border-purple-400/60"
+                                    : "bg-white/5 text-gray-400 border-white/15 hover:text-purple-200 hover:border-purple-400/40"
+                                }`}
+                                title={isTimed ? "Cambiar a pago único" : "Activar cobro por tiempo (ej. por mes × 3 meses)"}
                               >
-                                <RotateCcw className="w-2.5 h-2.5" />
-                                <span>Lista</span>
+                                <Clock className="w-2.5 h-2.5" />
+                                <span>{isTimed ? `${dur.quantity} ${getUnitLabel(dur.unit, dur.quantity)}` : "+ Tiempo"}</span>
                               </button>
-                            )}
+                            </div>
+
+                            <div className="flex items-center gap-1 relative w-36">
+                              <span className="text-gray-400 text-xs">$</span>
+                              <input
+                                type="number"
+                                value={currentPrice}
+                                onClick={(e) => e.stopPropagation()}
+                                onFocus={(e) => e.stopPropagation()}
+                                onChange={(e) => {
+                                  const val = e.target.value === "" ? 0 : Number(e.target.value);
+                                  handleUpdateExtraPrice(extra.id, isNaN(val) ? 0 : val);
+                                }}
+                                className={`w-full px-2 py-1 rounded-lg bg-black/80 border text-right text-xs font-mono text-white focus:outline-none ${
+                                  isPriceModified
+                                    ? "border-amber-400/80 text-amber-200 ring-1 ring-amber-400/30"
+                                    : isChecked
+                                    ? "border-purple-400/80 text-purple-200"
+                                    : "border-white/15 focus:border-purple-400"
+                                }`}
+                              />
+                              <span className="text-[10px] text-gray-400 whitespace-nowrap">
+                                MXN{isTimed ? getUnitShort(dur.unit) : ""}
+                              </span>
+                            </div>
                           </div>
 
-                          <div className="flex items-center gap-1 relative w-32">
-                            <span className="text-gray-400 text-xs">$</span>
-                            <input
-                              type="number"
-                              value={currentPrice}
-                              onClick={(e) => e.stopPropagation()}
-                              onFocus={(e) => e.stopPropagation()}
-                              onChange={(e) => {
-                                const val = e.target.value === "" ? 0 : Number(e.target.value);
-                                handleUpdateExtraPrice(extra.id, isNaN(val) ? 0 : val);
-                              }}
-                              className={`w-full px-2 py-1 rounded-lg bg-black/80 border text-right text-xs font-mono text-white focus:outline-none ${
-                                isPriceModified
-                                  ? "border-amber-400/80 text-amber-200 ring-1 ring-amber-400/30"
-                                  : isChecked
-                                  ? "border-purple-400/80 text-purple-200"
-                                  : "border-white/15 focus:border-purple-400"
-                              }`}
-                            />
-                            <span className="text-[10px] text-gray-400">MXN</span>
-                          </div>
+                          {/* Duration / Time Multiplier Controls */}
+                          {isTimed && (
+                            <div className="p-2 rounded-xl bg-purple-950/50 border border-purple-500/30 flex flex-wrap items-center justify-between gap-2 text-[10px]">
+                              <div className="flex items-center gap-1.5 flex-wrap">
+                                <span className="text-purple-300 font-bold">×</span>
+                                <input
+                                  type="number"
+                                  min={1}
+                                  max={60}
+                                  value={dur.quantity}
+                                  onClick={(e) => e.stopPropagation()}
+                                  onFocus={(e) => e.stopPropagation()}
+                                  onChange={(e) => {
+                                    const qty = e.target.value === "" ? 1 : Number(e.target.value);
+                                    handleUpdateExtraDuration(extra.id, dur.unit, qty);
+                                  }}
+                                  className="w-12 px-1.5 py-0.5 rounded-md bg-black/80 border border-purple-400/60 text-center text-white font-bold focus:outline-none"
+                                />
+                                <select
+                                  value={dur.unit}
+                                  onClick={(e) => e.stopPropagation()}
+                                  onChange={(e) => handleUpdateExtraDuration(extra.id, e.target.value as BillingUnit, dur.quantity)}
+                                  className="px-1.5 py-0.5 rounded-md bg-black/80 border border-purple-400/40 text-purple-200 focus:outline-none cursor-pointer"
+                                >
+                                  <option value="mes">mes(es)</option>
+                                  <option value="semana">semana(s)</option>
+                                  <option value="dia">día(s)</option>
+                                  <option value="hora">hora(s)</option>
+                                  <option value="unico">Pago único</option>
+                                </select>
+                                {dur.unit === "mes" && (
+                                  <div className="flex items-center gap-1">
+                                    {[1, 3, 6, 12].map((m) => (
+                                      <button
+                                        key={m}
+                                        type="button"
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          handleUpdateExtraDuration(extra.id, "mes", m);
+                                        }}
+                                        className={`px-1.5 py-0.5 rounded text-[9px] font-bold transition-all cursor-pointer ${
+                                          dur.quantity === m
+                                            ? "bg-purple-500 text-white"
+                                            : "bg-white/5 text-gray-400 hover:text-white"
+                                        }`}
+                                      >
+                                        {m}m
+                                      </button>
+                                    ))}
+                                  </div>
+                                )}
+                              </div>
+
+                              <span className="text-emerald-300 font-bold whitespace-nowrap">
+                                Total: ${lineTotal.toLocaleString()} MXN
+                              </span>
+                            </div>
+                          )}
                         </div>
                       </div>
                     );
@@ -1749,7 +1999,7 @@ ${discountPercent > 0 ? `*Descuento Comercial (-${discountPercent}%):* -$${disco
                 </div>
 
                 <p className="text-[11px] font-mono text-gray-400">
-                  Infraestructura cloud, pasarelas de pago, aplicaciones móviles, chatbots y módulos técnicos con precio individual editable:
+                  Infraestructura cloud, pasarelas de pago, aplicaciones móviles, chatbots y módulos técnicos con precio individual y tiempo opcional editable:
                 </p>
 
                 {/* Tech Modules Grid */}
@@ -1759,6 +2009,9 @@ ${discountPercent > 0 ? `*Descuento Comercial (-${discountPercent}%):* -$${disco
                     const isChecked = !!selectedExtras[extra.id];
                     const currentPrice = extraPrices[extra.id] !== undefined ? extraPrices[extra.id] : extra.defaultPrice;
                     const isPriceModified = currentPrice !== extra.defaultPrice;
+                    const dur = getExtraDuration(extra.id);
+                    const isTimed = dur.unit !== "unico";
+                    const lineTotal = getExtraEffectiveTotal(extra.id, currentPrice);
 
                     return (
                       <div
@@ -1804,50 +2057,135 @@ ${discountPercent > 0 ? `*Descuento Comercial (-${discountPercent}%):* -$${disco
                           />
                         </div>
 
-                        {/* Editable Price Bar */}
+                        {/* Editable Price Bar + Time Toggle */}
                         <div
                           onClick={(e) => e.stopPropagation()}
-                          className="pt-2 border-t border-white/10 flex items-center justify-between gap-2 text-xs font-mono"
+                          className="pt-2 border-t border-white/10 space-y-2 text-xs font-mono"
                         >
-                          <div className="flex items-center gap-1.5">
-                            <span className="text-[10px] text-gray-400">Precio:</span>
-                            {isPriceModified && (
+                          <div className="flex items-center justify-between gap-2 flex-wrap">
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                              <span className="text-[10px] text-gray-400">
+                                {isTimed ? `Precio${getUnitShort(dur.unit)}:` : "Precio:"}
+                              </span>
+                              {isPriceModified && (
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    handleResetExtraPrice(extra.id);
+                                  }}
+                                  className="text-[9px] text-amber-300 hover:text-white flex items-center gap-0.5 cursor-pointer"
+                                  title={`Restaurar precio de lista (${extra.defaultPrice.toLocaleString()} MXN)`}
+                                >
+                                  <RotateCcw className="w-2.5 h-2.5" />
+                                  <span>Lista</span>
+                                </button>
+                              )}
                               <button
                                 type="button"
                                 onClick={(e) => {
                                   e.stopPropagation();
-                                  handleResetExtraPrice(extra.id);
+                                  if (isTimed) {
+                                    handleUpdateExtraDuration(extra.id, "unico", 1);
+                                  } else {
+                                    handleUpdateExtraDuration(extra.id, "mes", 3);
+                                  }
                                 }}
-                                className="text-[9px] text-amber-300 hover:text-white flex items-center gap-0.5 cursor-pointer"
-                                title={`Restaurar precio de lista (${extra.defaultPrice.toLocaleString()} MXN)`}
+                                className={`px-2 py-0.5 rounded-md text-[9px] font-bold border transition-all flex items-center gap-1 cursor-pointer ${
+                                  isTimed
+                                    ? "bg-[#00D1FF]/20 text-[#00D1FF] border-[#00D1FF]/50"
+                                    : "bg-white/5 text-gray-400 border-white/15 hover:text-[#00D1FF] hover:border-[#00D1FF]/40"
+                                }`}
+                                title={isTimed ? "Cambiar a pago único" : "Activar cobro por tiempo (ej. por mes × 3 meses)"}
                               >
-                                <RotateCcw className="w-2.5 h-2.5" />
-                                <span>Lista</span>
+                                <Clock className="w-2.5 h-2.5" />
+                                <span>{isTimed ? `${dur.quantity} ${getUnitLabel(dur.unit, dur.quantity)}` : "+ Tiempo"}</span>
                               </button>
-                            )}
+                            </div>
+
+                            <div className="flex items-center gap-1 relative w-36">
+                              <span className="text-gray-400 text-xs">$</span>
+                              <input
+                                type="number"
+                                value={currentPrice}
+                                onClick={(e) => e.stopPropagation()}
+                                onFocus={(e) => e.stopPropagation()}
+                                onChange={(e) => {
+                                  const val = e.target.value === "" ? 0 : Number(e.target.value);
+                                  handleUpdateExtraPrice(extra.id, isNaN(val) ? 0 : val);
+                                }}
+                                className={`w-full px-2 py-1 rounded-lg bg-black/80 border text-right text-xs font-mono text-white focus:outline-none ${
+                                  isPriceModified
+                                    ? "border-amber-400/80 text-amber-200 ring-1 ring-amber-400/30"
+                                    : isChecked
+                                    ? "border-[#00D1FF]/50 text-[#00D1FF]"
+                                    : "border-white/15 focus:border-[#00D1FF]"
+                                }`}
+                              />
+                              <span className="text-[10px] text-gray-400 whitespace-nowrap">
+                                MXN{isTimed ? getUnitShort(dur.unit) : ""}
+                              </span>
+                            </div>
                           </div>
 
-                          <div className="flex items-center gap-1 relative w-32">
-                            <span className="text-gray-400 text-xs">$</span>
-                            <input
-                              type="number"
-                              value={currentPrice}
-                              onClick={(e) => e.stopPropagation()}
-                              onFocus={(e) => e.stopPropagation()}
-                              onChange={(e) => {
-                                const val = e.target.value === "" ? 0 : Number(e.target.value);
-                                handleUpdateExtraPrice(extra.id, isNaN(val) ? 0 : val);
-                              }}
-                              className={`w-full px-2 py-1 rounded-lg bg-black/80 border text-right text-xs font-mono text-white focus:outline-none ${
-                                isPriceModified
-                                  ? "border-amber-400/80 text-amber-200 ring-1 ring-amber-400/30"
-                                  : isChecked
-                                  ? "border-[#00D1FF]/50 text-[#00D1FF]"
-                                  : "border-white/15 focus:border-[#00D1FF]"
-                              }`}
-                            />
-                            <span className="text-[10px] text-gray-400">MXN</span>
-                          </div>
+                          {/* Duration / Time Multiplier Controls */}
+                          {isTimed && (
+                            <div className="p-2 rounded-xl bg-[#00D1FF]/10 border border-[#00D1FF]/30 flex flex-wrap items-center justify-between gap-2 text-[10px]">
+                              <div className="flex items-center gap-1.5 flex-wrap">
+                                <span className="text-[#00D1FF] font-bold">×</span>
+                                <input
+                                  type="number"
+                                  min={1}
+                                  max={60}
+                                  value={dur.quantity}
+                                  onClick={(e) => e.stopPropagation()}
+                                  onFocus={(e) => e.stopPropagation()}
+                                  onChange={(e) => {
+                                    const qty = e.target.value === "" ? 1 : Number(e.target.value);
+                                    handleUpdateExtraDuration(extra.id, dur.unit, qty);
+                                  }}
+                                  className="w-12 px-1.5 py-0.5 rounded-md bg-black/80 border border-[#00D1FF]/50 text-center text-white font-bold focus:outline-none"
+                                />
+                                <select
+                                  value={dur.unit}
+                                  onClick={(e) => e.stopPropagation()}
+                                  onChange={(e) => handleUpdateExtraDuration(extra.id, e.target.value as BillingUnit, dur.quantity)}
+                                  className="px-1.5 py-0.5 rounded-md bg-black/80 border border-[#00D1FF]/40 text-[#00D1FF] focus:outline-none cursor-pointer"
+                                >
+                                  <option value="mes">mes(es)</option>
+                                  <option value="semana">semana(s)</option>
+                                  <option value="dia">día(s)</option>
+                                  <option value="hora">hora(s)</option>
+                                  <option value="unico">Pago único</option>
+                                </select>
+                                {dur.unit === "mes" && (
+                                  <div className="flex items-center gap-1">
+                                    {[1, 3, 6, 12].map((m) => (
+                                      <button
+                                        key={m}
+                                        type="button"
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          handleUpdateExtraDuration(extra.id, "mes", m);
+                                        }}
+                                        className={`px-1.5 py-0.5 rounded text-[9px] font-bold transition-all cursor-pointer ${
+                                          dur.quantity === m
+                                            ? "bg-[#00D1FF] text-black"
+                                            : "bg-white/5 text-gray-400 hover:text-white"
+                                        }`}
+                                      >
+                                        {m}m
+                                      </button>
+                                    ))}
+                                  </div>
+                                )}
+                              </div>
+
+                              <span className="text-emerald-300 font-bold whitespace-nowrap">
+                                Total: ${lineTotal.toLocaleString()} MXN
+                              </span>
+                            </div>
+                          )}
                         </div>
                       </div>
                     );
@@ -1878,28 +2216,48 @@ ${discountPercent > 0 ? `*Descuento Comercial (-${discountPercent}%):* -$${disco
                       Extras Personalizados Registrados:
                     </span>
                     <div className="space-y-1.5">
-                      {customExtrasList.map((item) => (
-                        <div
-                          key={item.id}
-                          className="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-between text-xs font-mono"
-                        >
-                          <span className="text-amber-200 font-bold flex items-center gap-1.5">
-                            <Sparkles className="w-3 h-3 text-amber-400" />
-                            {item.name}
-                          </span>
-                          <div className="flex items-center gap-3">
-                            <span className="text-white font-bold">+${item.price.toLocaleString()} MXN</span>
-                            <button
-                              type="button"
-                              onClick={() => handleRemoveCustomExtra(item.id)}
-                              className="text-rose-400 hover:text-rose-200 p-1 cursor-pointer transition-colors"
-                              title="Eliminar extra"
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                            </button>
+                      {customExtrasList.map((item) => {
+                        const isItemTimed = item.unit && item.unit !== "unico";
+                        const itemTotal = getCustomExtraTotal(item);
+                        return (
+                          <div
+                            key={item.id}
+                            className="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/30 flex flex-wrap items-center justify-between gap-2 text-xs font-mono"
+                          >
+                            <div className="flex flex-col">
+                              <span className="text-amber-200 font-bold flex items-center gap-1.5">
+                                <Sparkles className="w-3 h-3 text-amber-400 flex-shrink-0" />
+                                <span>{item.name}</span>
+                              </span>
+                              {isItemTimed && item.unit && (
+                                <div className="flex items-center gap-1.5 mt-1 pl-4 text-[10px] text-amber-300/80">
+                                  <span>${item.price.toLocaleString()} MXN{getUnitShort(item.unit)} ×</span>
+                                  <input
+                                    type="number"
+                                    min={1}
+                                    max={60}
+                                    value={item.quantity || 1}
+                                    onChange={(e) => handleUpdateCustomExtraQuantity(item.id, Number(e.target.value))}
+                                    className="w-11 px-1 py-0.5 rounded bg-black/70 border border-amber-400/50 text-center text-white font-bold focus:outline-none"
+                                  />
+                                  <span>{getUnitLabel(item.unit, item.quantity || 1)}</span>
+                                </div>
+                              )}
+                            </div>
+                            <div className="flex items-center gap-3">
+                              <span className="text-white font-bold">+${itemTotal.toLocaleString()} MXN</span>
+                              <button
+                                type="button"
+                                onClick={() => handleRemoveCustomExtra(item.id)}
+                                className="text-rose-400 hover:text-rose-200 p-1 cursor-pointer transition-colors"
+                                title="Eliminar extra"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
                           </div>
-                        </div>
-                      ))}
+                        );
+                      })}
                     </div>
                   </div>
                 )}
@@ -1910,30 +2268,76 @@ ${discountPercent > 0 ? `*Descuento Comercial (-${discountPercent}%):* -$${disco
                   className="p-3.5 rounded-2xl bg-black/50 border border-white/10 space-y-2.5"
                 >
                   <span className="text-[10px] font-mono text-gray-400 uppercase font-bold block">
-                    ➕ Añadir Nuevo Módulo a la Medida:
+                    ➕ Añadir Nuevo Servicio o Módulo a la Medida (Pago Único o por Tiempo):
                   </span>
                   <div className="grid grid-cols-1 sm:grid-cols-12 gap-2">
                     <input
                       type="text"
                       value={newExtraName}
                       onChange={(e) => setNewExtraName(e.target.value)}
-                      placeholder="Concepto (ej: Facturación SAT 4.0 / Integración ERP)"
-                      className="sm:col-span-7 px-3 py-1.5 rounded-xl bg-white/5 border border-white/15 text-white text-xs font-mono focus:outline-none focus:border-[#00D1FF]"
+                      placeholder="Concepto (ej: Manejo de Redes Sociales / Grabación de Reels)"
+                      className="sm:col-span-8 px-3 py-1.5 rounded-xl bg-white/5 border border-white/15 text-white text-xs font-mono focus:outline-none focus:border-[#00D1FF]"
                     />
-                    <div className="sm:col-span-3 relative">
+                    <div className="sm:col-span-4 relative">
                       <span className="absolute left-2.5 top-1.5 text-xs font-mono text-gray-400">$</span>
                       <input
                         type="number"
                         value={newExtraPrice}
                         onChange={(e) => setNewExtraPrice(e.target.value)}
-                        placeholder="Precio MXN"
-                        className="w-full pl-6 pr-2 py-1.5 rounded-xl bg-white/5 border border-white/15 text-white text-xs font-mono focus:outline-none focus:border-[#00D1FF]"
+                        placeholder={newExtraUnit === "unico" ? "Precio MXN" : `Precio${getUnitShort(newExtraUnit)}`}
+                        className="w-full pl-6 pr-12 py-1.5 rounded-xl bg-white/5 border border-white/15 text-white text-xs font-mono focus:outline-none focus:border-[#00D1FF]"
                       />
+                      <span className="absolute right-2.5 top-1.5 text-[10px] font-mono text-gray-400">
+                        MXN{getUnitShort(newExtraUnit)}
+                      </span>
                     </div>
+                  </div>
+
+                  {/* Periodicity & Time Row */}
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                    <div className="flex flex-wrap items-center gap-2 text-xs font-mono">
+                      <div className="flex items-center gap-1.5">
+                        <Clock className="w-3.5 h-3.5 text-amber-400" />
+                        <select
+                          value={newExtraUnit}
+                          onChange={(e) => setNewExtraUnit(e.target.value as BillingUnit)}
+                          className="px-2.5 py-1.5 rounded-xl bg-white/5 border border-white/15 text-white text-xs font-mono focus:outline-none focus:border-amber-400 cursor-pointer"
+                        >
+                          <option value="unico" className="bg-[#08090E]">Pago único</option>
+                          <option value="mes" className="bg-[#08090E]">Por mes (Mensual)</option>
+                          <option value="semana" className="bg-[#08090E]">Por semana</option>
+                          <option value="dia" className="bg-[#08090E]">Por día</option>
+                          <option value="hora" className="bg-[#08090E]">Por hora</option>
+                        </select>
+                      </div>
+
+                      {newExtraUnit !== "unico" && (
+                        <div className="flex items-center gap-1.5">
+                          <span className="text-amber-300 font-bold">×</span>
+                          <input
+                            type="number"
+                            min={1}
+                            max={60}
+                            value={newExtraQuantity}
+                            onChange={(e) => setNewExtraQuantity(Math.max(1, Number(e.target.value) || 1))}
+                            className="w-14 px-2 py-1.5 rounded-xl bg-white/5 border border-amber-400/50 text-center text-white text-xs font-bold focus:outline-none"
+                          />
+                          <span className="text-gray-300 text-[11px]">
+                            {getUnitLabel(newExtraUnit, newExtraQuantity)}
+                          </span>
+                          {newExtraPrice && !isNaN(Number(newExtraPrice)) && Number(newExtraPrice) > 0 && (
+                            <span className="px-2 py-0.5 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-[10px] font-bold">
+                              = ${(Number(newExtraPrice) * Math.max(1, newExtraQuantity || 1)).toLocaleString()} MXN
+                            </span>
+                          )}
+                        </div>
+                      )}
+                    </div>
+
                     <button
                       type="submit"
                       disabled={!newExtraName.trim() || !newExtraPrice}
-                      className="sm:col-span-2 py-1.5 px-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-40 disabled:cursor-not-allowed text-black font-mono font-bold text-xs flex items-center justify-center gap-1 cursor-pointer transition-all shadow-md"
+                      className="py-1.5 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-40 disabled:cursor-not-allowed text-black font-mono font-bold text-xs flex items-center justify-center gap-1 cursor-pointer transition-all shadow-md"
                     >
                       <Plus className="w-3.5 h-3.5" />
                       <span>Añadir</span>
@@ -1964,6 +2368,41 @@ ${discountPercent > 0 ? `*Descuento Comercial (-${discountPercent}%):* -$${disco
                       {pct === 0 ? "0% (Regular)" : `-${pct}% Descuento`}
                     </button>
                   ))}
+                </div>
+              </div>
+
+              {/* 6. Comentarios & Notas Adicionales para la Cotización */}
+              <div className="p-4 sm:p-5 rounded-2xl bg-white/[0.02] border border-[#00D1FF]/30 space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <MessageSquare className="w-4 h-4 text-[#00D1FF]" />
+                    <span className="text-xs font-mono text-white uppercase font-bold">
+                      6. Comentarios & Notas para la Cotización:
+                    </span>
+                  </div>
+                  {quoteComments.trim().length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setQuoteComments("")}
+                      className="text-[10px] font-mono text-gray-400 hover:text-rose-300 cursor-pointer transition-colors"
+                    >
+                      Limpiar
+                    </button>
+                  )}
+                </div>
+                <p className="text-[11px] font-mono text-gray-400">
+                  Agrega detalles específicos, entregables mensuales, plazos o aclaraciones que se incluirán en el PDF oficial, WhatsApp y correo al cliente:
+                </p>
+                <textarea
+                  value={quoteComments}
+                  onChange={(e) => setQuoteComments(e.target.value)}
+                  rows={3}
+                  placeholder="Ej: El servicio de manejo de redes sociales tiene una duración de 3 meses e incluye 12 publicaciones mensuales, 4 reels, reporte de métricas y reunión quincenal. Pauta publicitaria directa no incluida."
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-black/60 border border-white/15 focus:border-[#00D1FF] text-white text-xs font-mono placeholder-gray-500 focus:outline-none resize-y leading-relaxed"
+                />
+                <div className="flex items-center justify-between text-[10px] font-mono text-gray-500">
+                  <span>✓ Se refleja automáticamente en PDF, WhatsApp y Correo</span>
+                  <span>{quoteComments.length} caracteres</span>
                 </div>
               </div>
             </div>
@@ -2023,16 +2462,23 @@ ${discountPercent > 0 ? `*Descuento Comercial (-${discountPercent}%):* -$${disco
                         </span>
                         <span className="text-purple-300 font-mono">+${brandingCost.toLocaleString()} MXN</span>
                       </div>
-                      <div className="space-y-1 pt-1 max-h-36 overflow-y-auto scrollbar-none">
+                      <div className="space-y-1 pt-1 max-h-40 overflow-y-auto scrollbar-none">
                         {brandingCatalog
                           .filter((e) => selectedExtras[e.id])
                           .map((extra) => {
                             const curPrice = extraPrices[extra.id] !== undefined ? extraPrices[extra.id] : extra.defaultPrice;
+                            const lineTotal = getExtraEffectiveTotal(extra.id, curPrice);
+                            const durSuffix = getExtraDurationSuffix(extra.id, curPrice);
                             const isMod = curPrice !== extra.defaultPrice;
                             return (
-                              <div key={extra.id} className="flex justify-between text-[10px] text-purple-200/90">
-                                <span className="truncate pr-2">• {extra.name} {extra.id === "brand_identity" ? "(Estudio + 3 Propuestas)" : ""} {isMod ? "(editado)" : ""}</span>
-                                <span className="text-white font-mono flex-shrink-0">+${curPrice.toLocaleString()}</span>
+                              <div key={extra.id} className="flex justify-between gap-2 text-[10px] text-purple-200/90">
+                                <span className="leading-snug">
+                                  • {extra.name}
+                                  {extra.id === "brand_identity" ? " (Estudio + 3 Propuestas)" : ""}
+                                  {durSuffix && <span className="text-purple-300 font-bold">{durSuffix}</span>}
+                                  {isMod && !durSuffix ? " (editado)" : ""}
+                                </span>
+                                <span className="text-white font-mono flex-shrink-0">+${lineTotal.toLocaleString()}</span>
                               </div>
                             );
                           })}
@@ -2050,16 +2496,22 @@ ${discountPercent > 0 ? `*Descuento Comercial (-${discountPercent}%):* -$${disco
                         </span>
                         <span className="text-[#00D1FF] font-mono">+${techExtrasCost.toLocaleString()} MXN</span>
                       </div>
-                      <div className="space-y-1 pt-1 max-h-36 overflow-y-auto scrollbar-none">
+                      <div className="space-y-1 pt-1 max-h-40 overflow-y-auto scrollbar-none">
                         {techCatalog
                           .filter((e) => selectedExtras[e.id])
                           .map((extra) => {
                             const curPrice = extraPrices[extra.id] !== undefined ? extraPrices[extra.id] : extra.defaultPrice;
+                            const lineTotal = getExtraEffectiveTotal(extra.id, curPrice);
+                            const durSuffix = getExtraDurationSuffix(extra.id, curPrice);
                             const isMod = curPrice !== extra.defaultPrice;
                             return (
-                              <div key={extra.id} className="flex justify-between text-[10px] text-gray-300">
-                                <span className="truncate pr-2">• {extra.name} {isMod ? "(editado)" : ""}</span>
-                                <span className="text-white font-mono flex-shrink-0">+${curPrice.toLocaleString()}</span>
+                              <div key={extra.id} className="flex justify-between gap-2 text-[10px] text-gray-300">
+                                <span className="leading-snug">
+                                  • {extra.name}
+                                  {durSuffix && <span className="text-[#00D1FF] font-bold">{durSuffix}</span>}
+                                  {isMod && !durSuffix ? " (editado)" : ""}
+                                </span>
+                                <span className="text-white font-mono flex-shrink-0">+${lineTotal.toLocaleString()}</span>
                               </div>
                             );
                           })}
@@ -2074,14 +2526,34 @@ ${discountPercent > 0 ? `*Descuento Comercial (-${discountPercent}%):* -$${disco
                         <span>Extras a la Medida ({customExtrasList.length}):</span>
                         <span className="text-amber-300 font-mono">+${customExtrasCost.toLocaleString()} MXN</span>
                       </div>
-                      <div className="space-y-1 pt-1 max-h-36 overflow-y-auto scrollbar-none">
-                        {customExtrasList.map((item) => (
-                          <div key={item.id} className="flex justify-between text-[10px] text-amber-300/90">
-                            <span className="truncate pr-2">• {item.name}</span>
-                            <span className="font-mono flex-shrink-0 text-white">+${item.price.toLocaleString()}</span>
-                          </div>
-                        ))}
+                      <div className="space-y-1 pt-1 max-h-40 overflow-y-auto scrollbar-none">
+                        {customExtrasList.map((item) => {
+                          const lineTotal = getCustomExtraTotal(item);
+                          const durSuffix = getCustomExtraSuffix(item);
+                          return (
+                            <div key={item.id} className="flex justify-between gap-2 text-[10px] text-amber-300/90">
+                              <span className="leading-snug">
+                                • {item.name}
+                                {durSuffix && <span className="text-amber-200 font-bold">{durSuffix}</span>}
+                              </span>
+                              <span className="font-mono flex-shrink-0 text-white">+${lineTotal.toLocaleString()}</span>
+                            </div>
+                          );
+                        })}
                       </div>
+                    </div>
+                  )}
+
+                  {/* Comments Live Preview in Summary */}
+                  {quoteComments.trim().length > 0 && (
+                    <div className="p-3 rounded-xl bg-[#00D1FF]/5 border border-[#00D1FF]/25 space-y-1 my-2">
+                      <span className="text-[10px] font-bold text-[#00D1FF] uppercase flex items-center gap-1.5">
+                        <MessageSquare className="w-3 h-3" />
+                        <span>Comentarios en Cotización:</span>
+                      </span>
+                      <p className="text-[10px] text-gray-200 whitespace-pre-wrap leading-relaxed line-clamp-4">
+                        {quoteComments.trim()}
+                      </p>
                     </div>
                   )}
 
