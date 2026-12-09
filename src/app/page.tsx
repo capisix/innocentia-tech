@@ -14,6 +14,7 @@ import InteractivePlayground from "../components/playground/InteractivePlaygroun
 import AIPersonasSection from "../components/ai-personas/AIPersonasSection";
 import ProcessTimeline from "../components/process/ProcessTimeline";
 import CaseStudiesSection from "../components/cases/CaseStudiesSection";
+import RestaurantsPromoBanner from "../components/restaurants/RestaurantsPromoBanner";
 import TechStackSection from "../components/tech/TechStackSection";
 import CommunitySection from "../components/community/CommunitySection";
 import PromptCTASection from "../components/cta/PromptCTASection";
@@ -110,6 +111,9 @@ function HomeContent() {
           );
         }}
       />
+
+      {/* 09.5 Promoción Especial: Sistema POS 360° para Restaurantes ($2,000/mes o $20,000/año) */}
+      <RestaurantsPromoBanner />
 
       {/* 10 Tecnología & Stack */}
       <TechStackSection />

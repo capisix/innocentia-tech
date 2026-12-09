@@ -161,6 +161,11 @@ export default function Footer() {
             </h4>
             <ul className="space-y-2 text-gray-400">
               <li>
+                <Link href="/restaurantes" className="hover:text-[#FF8800] text-[#FF8800] font-bold transition-colors">
+                  🍽️ Sistema POS Restaurantes ($2,000/mes)
+                </Link>
+              </li>
+              <li>
                 <Link href="/proyectos/gioprana" className="hover:text-[#D5B77B] text-[#D5B77B] font-bold transition-colors">
                   ★ GIOPRANA • Web + WebApp Integrada
                 </Link>

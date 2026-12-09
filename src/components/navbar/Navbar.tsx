@@ -28,6 +28,7 @@ export default function Navbar({ onOpenProjectModal }: NavbarProps) {
 
   const navLinks = [
     { name: "Inicio", icon: "🏠", href: "/" },
+    { name: "Restaurantes", icon: "🍽️", href: "/restaurantes", badge: "POS" },
     { name: "Branding", icon: "🎨", href: "/branding", badge: "Sofía" },
     { name: "Campañas", icon: "📈", href: "/marketing", badge: "Growth" },
     { name: "Proyectos", icon: "🚀", href: "/proyectos" },
