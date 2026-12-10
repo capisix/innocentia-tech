@@ -255,6 +255,23 @@ function PortalMainContent() {
       const hash = window.location.hash || "";
 
       if (
+        userParam.toLowerCase().includes("edgar") ||
+        clientParam.toLowerCase().includes("edgar") ||
+        clientParam.toLowerCase().includes("mulata") ||
+        hash.toLowerCase().includes("edgar") ||
+        hash.toLowerCase().includes("mulata")
+      ) {
+        setActiveUser(USER_ACCOUNTS.edgar_maya);
+        setActiveRole("usuario");
+        setAuthenticatedUserId(USER_ACCOUNTS.edgar_maya.id);
+        setClientTab("proyectos");
+        sessionStorage.setItem("innocentia_session_auth_id", USER_ACCOUNTS.edgar_maya.id);
+        localStorage.setItem("innocentia_active_role", "usuario");
+        localStorage.setItem("innocentia_active_user", JSON.stringify(USER_ACCOUNTS.edgar_maya));
+        return;
+      }
+
+      if (
         userParam.toLowerCase().includes("eduardo") ||
         clientParam.toLowerCase().includes("eduardo") ||
         clientParam.toLowerCase().includes("openhouse") ||
@@ -465,6 +482,8 @@ function PortalMainContent() {
 
     if (
       masterKeys.includes(passLower) ||
+      cleanPass.includes("mulata") ||
+      cleanPass.includes("edgar") ||
       cleanPass.includes("todoesposible") ||
       cleanPass.includes("openhouse") ||
       cleanPass.includes("eduardo") ||
@@ -476,6 +495,8 @@ function PortalMainContent() {
       let user: UserAccount = USER_ACCOUNTS.eduardo_caceres;
       if (passLower === "imposiblenunca2026" || identifier.includes("contacto") || identifier === "contacto@innocentia.tech") {
         user = USER_ACCOUNTS.contacto_admin;
+      } else if (cleanPass.includes("mulata") || cleanPass.includes("edgar") || identifier.includes("edgar") || identifier.includes("mulata") || identifier.includes("maya")) {
+        user = USER_ACCOUNTS.edgar_maya;
       } else if (cleanPass.includes("todoesposible") || cleanPass.includes("openhouse") || cleanPass.includes("eduardo") || identifier.includes("eduardo") || identifier.includes("caceres") || identifier.includes("openhouse")) {
         user = USER_ACCOUNTS.eduardo_caceres;
       } else if (password === "231179" || identifier.includes("jess") || identifier.includes("boldberry")) {
@@ -722,8 +743,27 @@ function PortalMainContent() {
   // SHARED DATABASE MOCK STATE
   // ==========================================
 
-  // Projects State - Proyectos Activos (GIOPRANA, IKAL CHUKUM, Axana, Open House Yucatán & Taquería Larry)
+  // Projects State - Proyectos Activos (Mulata Fondita Gourmet, GIOPRANA, IKAL CHUKUM, Axana, Open House Yucatán & Taquería Larry)
   const [projects, setProjects] = useState<AssignedProject[]>([
+    {
+      id: "PRJ-MULATA-01",
+      name: "Mulata Fondita Gourmet — Sistema Operativo de Restaurante (POS Salón/Terraza, Reservaciones, Panadería & Finanzas)",
+      client: "Edgar Maya (Mulata Fondita Gourmet)",
+      clientEmail: "edgar@mulatafondita.mx",
+      sellerId: "usr_sales_jess",
+      sellerName: "Jessica Torre (VEN-JESS-101)",
+      devLead: "Ing. Rodrigo Pacheco",
+      uxLead: "Sofía (Innocentia Design Lead)",
+      devopsLead: "Iván Castillo (CEO)",
+      status: "En Revisión",
+      progress: 85,
+      currentSprint: "Demo Interactivo en Vivo para Revisión del Cliente Edgar Maya • POS Salón/Terraza, Reservaciones & Mapa de Mesas, Carta Gourmet y Finanzas (Asesora: Jessica Torre)",
+      budget: 145000,
+      paidAmount: 0,
+      targetDate: "En Revisión con Cliente",
+      unreadAlerts: 1,
+      demoUrl: "https://mulata-fondita-gourmet.netlify.app",
+    },
     {
       id: "PRJ-GIOPRANA-01",
       name: "GIOPRANA — Sitio Web Editorial & WebApp Privada Integrada (En Vivos, Videoteca, Reservas, Pagos y Seguimiento)",
@@ -7203,17 +7243,122 @@ function PortalMainContent() {
               </button>
             </div>
 
-            {/* TAB: DEMO INTERACTIVO OPEN HOUSE PROPTECH */}
+            {/* TAB: DEMO INTERACTIVO */}
             {clientTab === "demo" && (
               <div className="space-y-4">
-                <MultiCommerceOpenHouse360 />
+                {safeActiveUser.id === "usr_client_edgar" || safeActiveUser.email?.includes("mulata") || safeActiveUser.name?.toLowerCase().includes("edgar") ? (
+                  <div className="p-4 sm:p-6 rounded-[32px] bg-[#07070E] border border-white/15 space-y-4">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <div>
+                        <span className="text-[11px] font-mono text-[#b2c18a] font-bold uppercase tracking-wider">DEMO EN VIVO • MULATA FONDITA GOURMET</span>
+                        <h3 className="text-xl font-black text-white">Sistema Operativo de Restaurante (POS, Mesas, Reservaciones & Finanzas)</h3>
+                        <p className="text-xs text-gray-400">Acceso rápido dentro del sistema: haz clic en Chef Edgar Maya o usa PIN 1234.</p>
+                      </div>
+                      <a
+                        href="https://mulata-fondita-gourmet.netlify.app"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#5D6742] to-[#B85A33] hover:opacity-95 text-[#FAF6EC] font-mono text-xs font-black uppercase tracking-wider inline-flex items-center justify-center gap-1.5 shadow-lg shrink-0"
+                      >
+                        <span>Abrir en Pantalla Completa</span>
+                        <ExternalLink className="w-3.5 h-3.5" />
+                      </a>
+                    </div>
+                    <div className="w-full h-[760px] rounded-2xl overflow-hidden border border-white/15 bg-[#FAF6EC]">
+                      <iframe
+                        src="https://mulata-fondita-gourmet.netlify.app"
+                        title="Mulata Fondita Gourmet — Sistema Operativo en Vivo"
+                        className="w-full h-full border-0"
+                      />
+                    </div>
+                  </div>
+                ) : (
+                  <MultiCommerceOpenHouse360 />
+                )}
               </div>
             )}
 
             {/* TAB: PROYECTO PRINCIPAL */}
             {clientTab === "proyectos" && (
               <div className="p-6 sm:p-8 rounded-[32px] bg-[#07070E] border border-white/15 space-y-6">
-                {safeActiveUser.id === "usr_client_eduardo" || safeActiveUser.email?.includes("openhouse") || safeActiveUser.name?.includes("Eduardo") ? (
+                {safeActiveUser.id === "usr_client_edgar" || safeActiveUser.email?.includes("mulata") || safeActiveUser.name?.toLowerCase().includes("edgar") ? (
+                  <>
+                    <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-white/10 pb-4">
+                      <div>
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="text-xs font-mono text-[#b2c18a] font-bold">PROYECTO PRINCIPAL #PRJ-MULATA-01</span>
+                          <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 text-[10px] font-mono font-bold">Asesora: Jessica Torre (VEN-JESS-101)</span>
+                        </div>
+                        <h2 className="text-2xl font-black text-white mt-1">Mulata Fondita Gourmet — Sistema Operativo de Restaurante</h2>
+                        <p className="text-xs text-gray-400">Titular: Edgar Maya • Av. José Díaz Bolio #412, Col. Díaz Ordaz, Mérida, Yucatán</p>
+                      </div>
+                      <span className="px-3 py-1 rounded-full bg-[#5D6742]/30 text-[#e8edd9] border border-[#8ea162]/50 text-xs font-mono font-bold">
+                        85% Completado • En Revisión
+                      </span>
+                    </div>
+
+                    {/* Progress Bar */}
+                    <div className="space-y-2">
+                      <div className="w-full h-3 bg-white/10 rounded-full overflow-hidden">
+                        <div className="h-full bg-gradient-to-r from-[#5D6742] via-[#B85A33] to-[#C43E6E] rounded-full" style={{ width: "85%" }} />
+                      </div>
+                      <div className="flex flex-col sm:flex-row justify-between gap-1 text-xs font-mono text-gray-400">
+                        <span>Sprint Actual: POS Salón/Terraza, Reservaciones & Mapa de Mesas, Carta Gourmet (20 platillos) y Finanzas</span>
+                        <span className="text-white font-bold">Estado: Listo para Revisión del Cliente</span>
+                      </div>
+                    </div>
+
+                    {/* Assigned Team */}
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2">
+                      <div className="p-4 rounded-2xl bg-white/[0.03] border border-white/10">
+                        <span className="text-[10px] font-mono text-gray-400 block uppercase">Asesora Comercial Asignada:</span>
+                        <span className="text-sm font-bold text-white block mt-1">Jessica Torre (VEN-JESS-101)</span>
+                        <span className="text-xs font-mono text-emerald-400">jess@boldberry.mx</span>
+                      </div>
+                      <div className="p-4 rounded-2xl bg-white/[0.03] border border-white/10">
+                        <span className="text-[10px] font-mono text-gray-400 block uppercase">Ingeniero Tech Lead Asignado:</span>
+                        <span className="text-sm font-bold text-white block mt-1">Ing. Rodrigo Pacheco</span>
+                        <span className="text-xs font-mono text-[#00D1FF]">rodrigo.dev@innocentia.tech</span>
+                      </div>
+                      <div className="p-4 rounded-2xl bg-white/[0.03] border border-white/10">
+                        <span className="text-[10px] font-mono text-gray-400 block uppercase">Líder de Diseño UI/UX:</span>
+                        <span className="text-sm font-bold text-white block mt-1">Sofía (Innocentia Design Lead)</span>
+                        <span className="text-xs font-mono text-purple-400">sofia.design@innocentia.tech</span>
+                      </div>
+                    </div>
+
+                    {/* Quick Launch Demo Button */}
+                    <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-[#5D6742]/25 via-[#24160e] to-transparent border border-[#B85A33]/45 flex flex-col sm:flex-row items-center justify-between gap-3 shadow-[0_0_25px_rgba(184,90,51,0.18)]">
+                      <div className="flex items-center gap-3 text-left">
+                        <div className="w-10 h-10 rounded-xl bg-[#5D6742] text-[#FAF6EC] font-black flex items-center justify-center flex-shrink-0 shadow-md">
+                          <Sparkles className="w-5 h-5" />
+                        </div>
+                        <div>
+                          <h4 className="text-sm font-bold text-white">Sistema en Vivo — Mulata Fondita Gourmet</h4>
+                          <p className="text-xs text-[#F4ECD6]/80 font-mono">Revisa Comandas y Mesas (POS), Reservaciones, Inventario Cocina/Panadería y Finanzas (PIN acceso rápido: 1234).</p>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2 flex-shrink-0 w-full sm:w-auto">
+                        <button
+                          type="button"
+                          onClick={() => setClientTab("demo")}
+                          className="flex-1 sm:flex-initial px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-white border border-white/20 font-mono text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
+                        >
+                          <span>Ver en Portal</span>
+                        </button>
+                        <a
+                          href="https://mulata-fondita-gourmet.netlify.app"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="flex-1 sm:flex-initial px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#5D6742] to-[#B85A33] hover:opacity-95 text-[#FAF6EC] font-mono text-xs font-black uppercase tracking-wider flex items-center justify-center gap-1.5 shadow-lg cursor-pointer"
+                        >
+                          <span>Abrir App en Vivo</span>
+                          <ExternalLink className="w-3.5 h-3.5" />
+                        </a>
+                      </div>
+                    </div>
+                  </>
+                ) : safeActiveUser.id === "usr_client_eduardo" || safeActiveUser.email?.includes("openhouse") || safeActiveUser.name?.includes("Eduardo") ? (
                   <>
                     <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-white/10 pb-4">
                       <div>

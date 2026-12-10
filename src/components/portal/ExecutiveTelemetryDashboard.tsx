@@ -346,6 +346,19 @@ export default function ExecutiveTelemetryDashboard() {
           });
         }
 
+        if (!uniqueProspects.has("mulata")) {
+          uniqueProspects.set("mulata", {
+            id: "PRJ-MULATA-01",
+            name: "Edgar Maya",
+            company: "Mulata Fondita Gourmet (Restaurante & POS)",
+            budget: "$145,000 MXN",
+            status: "En Revisión",
+            vendorName: "Jessica Torre (VEN-JESS-101)",
+            date: "10 Dic 2026",
+            type: "Demo en Revisión",
+          });
+        }
+
         if (!uniqueProspects.has("larry")) {
           uniqueProspects.set("larry", {
             id: "PRJ-TACOSLARRY-01",

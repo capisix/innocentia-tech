@@ -133,6 +133,10 @@ export async function POST(req: Request) {
         role = "dev";
         roleTitle = "Senior Fullstack & AI Engineer";
         name = "Ing. Rodrigo Pacheco";
+      } else if (cleanEmail.includes("edgar") || cleanEmail.includes("mulata")) {
+        role = "usuario";
+        roleTitle = "Cliente Titular • Mulata Fondita Gourmet";
+        name = "Edgar Maya";
       } else if (cleanEmail.includes("eduardo") || cleanEmail.includes("caceres") || cleanEmail.includes("openhouse")) {
         role = "usuario";
         roleTitle = "Cliente Titular • Open House Yucatán";

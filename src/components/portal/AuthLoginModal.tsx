@@ -112,6 +112,17 @@ export const USER_ACCOUNTS: Record<string, UserAccount> = {
     avatarLetter: "RP",
     isEmailVerified: true,
   },
+  edgar_maya: {
+    id: "usr_client_edgar",
+    name: "Edgar Maya",
+    email: "edgar@mulatafondita.mx",
+    role: "usuario",
+    roleTitle: "Cliente Titular • Mulata Fondita Gourmet",
+    company: "Mulata Fondita Gourmet (Mérida, Yucatán)",
+    password: "mulata2026",
+    avatarLetter: "EM",
+    isEmailVerified: true,
+  },
   eduardo_caceres: {
     id: "usr_client_eduardo",
     name: "Eduardo Cáceres",
@@ -219,7 +230,7 @@ export const ROLE_PRESETS: RolePreset[] = [
     badgeColor: "bg-blue-500/20 text-blue-300 border-blue-500/40",
     description: "Portal exclusivo de cliente: Avance en tiempo real de su software, entregables, facturas y canal de soporte.",
     defaultUser: USER_ACCOUNTS.eduardo_caceres,
-    users: [USER_ACCOUNTS.eduardo_caceres, USER_ACCOUNTS.mariana_cliente],
+    users: [USER_ACCOUNTS.edgar_maya, USER_ACCOUNTS.eduardo_caceres, USER_ACCOUNTS.mariana_cliente],
     icon: Users,
     features: [
       "Seguimiento del porcentaje de avance de su aplicación",
@@ -288,7 +299,12 @@ export default function AuthLoginModal({ isOpen, onClose, onSelectRole }: AuthLo
     if (onSelectRole) {
       onSelectRole(user.role, user);
     } else if (typeof window !== "undefined" && !window.location.pathname.startsWith("/portal")) {
-      window.location.href = user.id === "usr_client_eduardo" || user.email?.includes("openhouse") ? "/portal?user=eduardo" : `/portal?role=${user.role}`;
+      window.location.href =
+        user.id === "usr_client_edgar" || user.email?.includes("mulata")
+          ? "/portal?client=mulata"
+          : user.id === "usr_client_eduardo" || user.email?.includes("openhouse")
+            ? "/portal?user=eduardo"
+            : `/portal?role=${user.role}`;
     }
     onClose();
     setIsLoading(false);
@@ -317,6 +333,8 @@ export default function AuthLoginModal({ isOpen, onClose, onSelectRole }: AuthLo
         resolvedUser = USER_ACCOUNTS.carlos_asesor;
       } else if (email.includes("rodrigo") || email.includes("dev")) {
         resolvedUser = USER_ACCOUNTS.rodrigo_dev;
+      } else if (email.includes("edgar") || email.includes("mulata") || email.includes("maya")) {
+        resolvedUser = USER_ACCOUNTS.edgar_maya;
       } else if (email.includes("eduardo") || email.includes("caceres") || email.includes("openhouse")) {
         resolvedUser = USER_ACCOUNTS.eduardo_caceres;
       } else if (email.includes("mariana") || email.includes("cliente")) {
@@ -474,6 +492,8 @@ export default function AuthLoginModal({ isOpen, onClose, onSelectRole }: AuthLo
 
       if (
         masterKeys.includes(passLower) ||
+        cleanPass.includes("mulata") ||
+        cleanPass.includes("edgar") ||
         cleanPass.includes("todoesposible") ||
         cleanPass.includes("openhouse") ||
         cleanPass.includes("eduardo") ||
@@ -485,6 +505,8 @@ export default function AuthLoginModal({ isOpen, onClose, onSelectRole }: AuthLo
         let user: UserAccount = USER_ACCOUNTS.eduardo_caceres;
         if (passLower === "imposiblenunca2026" || identifier.includes("contacto") || identifier === "contacto@innocentia.tech") {
           user = USER_ACCOUNTS.contacto_admin;
+        } else if (cleanPass.includes("mulata") || cleanPass.includes("edgar") || identifier.includes("edgar") || identifier.includes("mulata") || identifier.includes("maya")) {
+          user = USER_ACCOUNTS.edgar_maya;
         } else if (cleanPass.includes("todoesposible") || cleanPass.includes("openhouse") || cleanPass.includes("eduardo") || identifier.includes("eduardo") || identifier.includes("caceres") || identifier.includes("openhouse")) {
           user = USER_ACCOUNTS.eduardo_caceres;
         } else if (password === "231179" || identifier.includes("jess") || identifier.includes("boldberry")) {
