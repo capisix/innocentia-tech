@@ -80,7 +80,7 @@ export default function IkalChukumDualDemoPage() {
     },
   ]);
 
-  const liveWebUrl = "https://rad-cannoli-c6b3b6.netlify.app/";
+  const liveWebUrl = "https://ikalchukum.com/";
 
   const selectedSub = SUBSTRATES.find((s) => s.id === substrateId) || SUBSTRATES[0];
   const selectedTone = TONES.find((t) => t.sku === toneSku) || TONES[0];

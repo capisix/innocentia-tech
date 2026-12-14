@@ -128,7 +128,7 @@ export default function CaseStudiesSection({
     tag: "DEMO PRINCIPAL • WEB EDITORIAL + WEBAPP BODEGA",
     primaryColor: "#A4BD91",
     badgeColor: "#1D8088",
-    demoUrl: "https://rad-cannoli-c6b3b6.netlify.app/",
+    demoUrl: "https://ikalchukum.com/",
     interactiveDemoRoute: "/demo/ikal-chukum",
     dualArchitecture: {
       webTitle: "1. Sitio Web Editorial Bilingüe (Front-Stage)",
@@ -911,7 +911,7 @@ export default function CaseStudiesSection({
                 {/* Action Buttons */}
                 <div className="pt-2 flex flex-wrap items-center gap-3">
                   <a
-                    href="https://rad-cannoli-c6b3b6.netlify.app/"
+                    href="https://ikalchukum.com/"
                     target="_blank"
                     rel="noopener noreferrer"
                     className="btn-jade-gradient px-6 py-3.5 rounded-2xl text-xs uppercase tracking-wider flex items-center gap-2 transition-all"
@@ -1039,7 +1039,7 @@ export default function CaseStudiesSection({
                       <div className="pt-2 border-t border-white/10 flex items-center justify-between text-[11px] font-mono">
                         <span className="text-emerald-400">🔗 Conecta a WhatsApp &amp; App</span>
                         <a
-                          href="https://rad-cannoli-c6b3b6.netlify.app/"
+                          href="https://ikalchukum.com/"
                           target="_blank"
                           rel="noopener noreferrer"
                           className="text-[#A4BD91] hover:underline font-bold"
@@ -1135,7 +1135,7 @@ export default function CaseStudiesSection({
                         </p>
                       </div>
                       <a
-                        href="https://rad-cannoli-c6b3b6.netlify.app/"
+                        href="https://ikalchukum.com/"
                         target="_blank"
                         rel="noopener noreferrer"
                         className="px-4 py-2 rounded-xl bg-[#A4BD91] text-[#081715] font-mono font-bold text-xs uppercase"

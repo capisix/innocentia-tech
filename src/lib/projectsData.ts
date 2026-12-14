@@ -208,7 +208,7 @@ export const PROJECTS_DATA: ProjectCaseStudy[] = [
     primaryColor: "#A4BD91",
     badgeColor: "#1D8088",
     isFlagship: true,
-    demoUrl: "https://rad-cannoli-c6b3b6.netlify.app/",
+    demoUrl: "https://ikalchukum.com/",
     interactiveDemoRoute: "/demo/ikal-chukum",
     dualArchitecture: {
       badge: "ARQUITECTURA DUAL • SITIO WEB EDITORIAL + WEBAPP COMERCIAL & BODEGA (SOLO DEMO)",
@@ -217,7 +217,7 @@ export const PROJECTS_DATA: ProjectCaseStudy[] = [
       webPart: {
         title: "1. Sitio Web Editorial Bilingüe (Front-Stage Público)",
         subtitle: "Video Inmersivo, Visor de 9 Matices, Cortina Seco↔Agua, Cotizador MX/USA & Envíos Mundiales",
-        url: "https://rad-cannoli-c6b3b6.netlify.app/",
+        url: "https://ikalchukum.com/",
         image: "/images/apps/ikal_web_live.jpg",
         highlights: [
           "Portada editorial con video comprimido sin audio, velo verde traslúcido y barra superior cristalina.",
