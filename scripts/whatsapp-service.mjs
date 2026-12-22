@@ -1074,7 +1074,10 @@ const server = http.createServer(async (req, res) => {
   const urlPath = (req.url || "/").split("?")[0];
 
   if (urlPath === "/api/events-queue" && req.method === "GET") {
-    res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
+    res.writeHead(200, {
+      "Content-Type": "application/json; charset=utf-8",
+      "Access-Control-Allow-Origin": "*",
+    });
     res.end(
       JSON.stringify(
         {
@@ -1093,6 +1096,85 @@ const server = http.createServer(async (req, res) => {
         2
       )
     );
+    return;
+  }
+
+  if (urlPath === "/api/events-send-now" && req.method === "POST") {
+    const expectedKey = process.env.BOT_ADMIN_KEY || process.env.EVENTS_ORGANIZER_KEY || "nohayimposible2026";
+    const providedKey = req.headers["x-bot-key"] || "";
+    if (providedKey !== expectedKey) {
+      res.writeHead(401, { "Content-Type": "application/json; charset=utf-8" });
+      res.end(JSON.stringify({ error: "No autorizado" }));
+      return;
+    }
+
+    let rawBody = "";
+    for await (const chunk of req) {
+      rawBody += chunk;
+      if (rawBody.length > 50_000) break;
+    }
+
+    try {
+      const payload = JSON.parse(rawBody || "{}");
+      const phone = String(payload.phone || "").trim();
+      const incomingMessage = String(
+        payload.message ||
+          "Hola, quiero solicitar una invitación y reservar para CinemaBeat el 26 de diciembre."
+      ).trim();
+      const sendNow = payload.sendNow !== false;
+
+      if (!phone) {
+        res.writeHead(400, { "Content-Type": "application/json; charset=utf-8" });
+        res.end(JSON.stringify({ error: "El campo 'phone' es obligatorio" }));
+        return;
+      }
+
+      if (!sendNow) {
+        const sendAfter = payload.sendAfter || getNextEventsWindowStart().toISOString();
+        const queued = enqueueEventReply({
+          phone,
+          incomingMessage,
+          sendAfter,
+          source: "manual",
+        });
+        addLog(`🗓️ Respuesta programada [${queued?.id}] para +${queued?.phone} (${formatEventsLocalDateTime(sendAfter)}).`);
+        res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
+        res.end(JSON.stringify({ ok: true, mode: "queued", item: queued }, null, 2));
+        return;
+      }
+
+      if (!isWhatsAppConnected || !currentSock) {
+        res.writeHead(503, { "Content-Type": "application/json; charset=utf-8" });
+        res.end(JSON.stringify({ error: "WhatsApp no está conectado en este momento" }));
+        return;
+      }
+
+      const resolvedJid = await resolveVerifiedEventJid(currentSock, phone);
+      addLog(`🚀 Envío inmediato de prueba IVÁN EVENTOS hacia [${resolvedJid}]...`);
+      const { sentOk, reply, lastErr } = await sendIvanEventsReply(currentSock, resolvedJid, {
+        message: incomingMessage,
+      });
+
+      res.writeHead(sentOk ? 200 : 500, { "Content-Type": "application/json; charset=utf-8" });
+      res.end(
+        JSON.stringify(
+          {
+            ok: sentOk,
+            mode: "sent_now",
+            jid: resolvedJid,
+            provider: reply?.provider,
+            model: reply?.model,
+            preview: reply?.text?.[0]?.slice(0, 120),
+            error: lastErr ? lastErr.message : null,
+          },
+          null,
+          2
+        )
+      );
+    } catch (err) {
+      res.writeHead(400, { "Content-Type": "application/json; charset=utf-8" });
+      res.end(JSON.stringify({ error: err.message }));
+    }
     return;
   }
 
