@@ -180,9 +180,9 @@ export default function HeroSection({
               className="relative w-full max-w-[400px] sm:max-w-[480px] lg:max-w-[540px] aspect-square flex items-center justify-center"
               style={{ perspective: "1200px" }}
             >
-              {/* Crisp Architectural Frame with Smooth 3D Tilt */}
+              {/* Crisp Architectural Frame with Smooth 3D Tilt — 100% Pure Black Seamless Stage */}
               <div
-                className="relative z-10 w-full h-full rounded-[28px] bg-[#080B12] border border-white/[0.12] p-2.5 sm:p-3 shadow-[0_32px_90px_-20px_rgba(0,0,0,0.95)] transition-transform duration-200 ease-out"
+                className="relative z-10 w-full h-full rounded-[28px] bg-black border border-white/[0.12] p-2.5 sm:p-3 shadow-[0_32px_90px_-20px_rgba(0,0,0,0.95)] transition-transform duration-200 ease-out"
                 style={{
                   transform: `rotateX(${tilt.rx}deg) rotateY(${tilt.ry}deg)`,
                 }}
@@ -191,9 +191,9 @@ export default function HeroSection({
                 <span className="pointer-events-none absolute -top-px left-8 right-8 h-px bg-gradient-to-r from-transparent via-[#00E5FF]/55 to-transparent" />
                 <span className="pointer-events-none absolute -bottom-px left-8 right-8 h-px bg-gradient-to-r from-transparent via-[#FF3858]/55 to-transparent" />
 
-                {/* 4K Looping Video Viewport */}
-                <div className="relative w-full h-full rounded-[20px] overflow-hidden bg-[#04070D] flex flex-col justify-between p-3">
-                  <div className="absolute inset-0 flex items-center justify-center bg-[#04070D]">
+                {/* 4K Looping Video Viewport — Pure #000000 so video blends seamlessly with zero bands */}
+                <div className="relative w-full h-full rounded-[20px] overflow-hidden bg-black flex flex-col justify-between p-3">
+                  <div className="absolute inset-0 flex items-center justify-center bg-black">
                     <video
                       ref={videoRef}
                       src="/videos/hero_floating_astronaut.mp4"
@@ -206,7 +206,7 @@ export default function HeroSection({
                       onLoadedData={() => setIsVideoReady(true)}
                       onCanPlay={() => setIsVideoReady(true)}
                       onPlaying={() => setIsVideoReady(true)}
-                      className={`w-full h-full object-contain brightness-105 contrast-105 transition-opacity duration-700 ${
+                      className={`w-full h-full object-contain transition-opacity duration-700 ${
                         isVideoReady ? "opacity-100" : "opacity-0"
                       }`}
                     />
@@ -215,11 +215,11 @@ export default function HeroSection({
                   {/* Premium Futuristic LOADING Overlay while Video Buffers */}
                   <div
                     aria-hidden={isVideoReady}
-                    className={`absolute inset-0 z-[5] flex flex-col items-center justify-center bg-[#050811] transition-opacity duration-500 pointer-events-none ${
+                    className={`absolute inset-0 z-[5] flex flex-col items-center justify-center bg-black transition-opacity duration-500 pointer-events-none ${
                       isVideoReady ? "opacity-0" : "opacity-100"
                     }`}
                   >
-                    <div className="absolute inset-0 hairline-grid opacity-55" />
+                    <div className="absolute inset-0 hairline-grid opacity-35" />
                     <div className="relative flex flex-col items-center gap-5">
                       {/* Dual-Core Orbital Ring + Infinity Core */}
                       <div className="relative w-24 h-24 flex items-center justify-center">
@@ -275,23 +275,23 @@ export default function HeroSection({
                     </div>
                   </div>
 
-                  {/* Subtle Cinematic Vignette */}
-                  <div className="absolute inset-0 bg-gradient-to-t from-[#05070B]/85 via-transparent to-[#05070B]/40 pointer-events-none" />
+                  {/* Subtle Cinematic Vignette (Pure Black) */}
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-black/40 pointer-events-none" />
 
                   {/* Top Minimal Telemetry Row */}
                   <div className="relative z-10 flex items-center justify-between gap-2">
-                    <span className="text-[9.5px] font-mono font-semibold px-2.5 py-1 rounded-md bg-black/75 border border-white/[0.12] text-slate-200 backdrop-blur-md flex items-center gap-2 tracking-[0.14em] uppercase">
+                    <span className="text-[9.5px] font-mono font-semibold px-2.5 py-1 rounded-md bg-black/85 border border-white/[0.12] text-slate-200 backdrop-blur-md flex items-center gap-2 tracking-[0.14em] uppercase">
                       <span className="w-1.5 h-1.5 rounded-full bg-[#18E6CC]" />
                       <span>CORE 4K · EN VIVO</span>
                     </span>
-                    <span className="text-[9.5px] font-mono font-semibold px-2.5 py-1 rounded-md bg-black/75 border border-white/[0.12] text-slate-300 backdrop-blur-md tracking-[0.14em] uppercase">
+                    <span className="text-[9.5px] font-mono font-semibold px-2.5 py-1 rounded-md bg-black/85 border border-white/[0.12] text-slate-300 backdrop-blur-md tracking-[0.14em] uppercase">
                       DUAL CORE v4.0
                     </span>
                   </div>
 
                   {/* Bottom Architectural Telemetry Dock */}
                   <div className="relative z-10">
-                    <div className="w-full bg-[#070B12]/88 border border-white/[0.12] rounded-xl px-3.5 py-2.5 flex items-center justify-between backdrop-blur-xl">
+                    <div className="w-full bg-black/90 border border-white/[0.12] rounded-xl px-3.5 py-2.5 flex items-center justify-between backdrop-blur-xl">
                       <div className="text-left">
                         <span className="text-[10px] sm:text-[11px] font-mono font-bold tracking-[0.14em] text-white uppercase block">
                           SOFÍA IMAGINA · IVÁN CONSTRUYE

@@ -105,7 +105,7 @@ export default function RootLayout({
             `,
           }}
         />
-        <link rel="stylesheet" href="/tailwind.css" />
+        <link rel="stylesheet" href="/tailwind.css?v=40" />
 
         {/* Schema.org Structured Data (JSON-LD) para Google & SEO Local */}
         <script

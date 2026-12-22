@@ -360,6 +360,9 @@
   .inset-0 {
     inset: calc(var(--spacing) * 0);
   }
+  .inset-2\.5 {
+    inset: calc(var(--spacing) * 2.5);
+  }
   .inset-x-0 {
     inset-inline: calc(var(--spacing) * 0);
   }
@@ -626,6 +629,9 @@
   }
   .z-50 {
     z-index: 50;
+  }
+  .z-\[5\] {
+    z-index: 5;
   }
   .z-\[11\] {
     z-index: 11;
@@ -2715,14 +2721,8 @@
   .bg-\[\#070A10\]\/96 {
     background-color: color-mix(in oklab, #070A10 96%, transparent);
   }
-  .bg-\[\#070B12\]\/88 {
-    background-color: color-mix(in oklab, #070B12 88%, transparent);
-  }
   .bg-\[\#080A0C\] {
     background-color: #080A0C;
-  }
-  .bg-\[\#080B12\] {
-    background-color: #080B12;
   }
   .bg-\[\#080C15\]\/78 {
     background-color: color-mix(in oklab, #080C15 78%, transparent);
@@ -3638,10 +3638,6 @@
     --tw-gradient-from: color-mix(in oklab, #05040a 95%, transparent);
     --tw-gradient-stops: var(--tw-gradient-via-stops, var(--tw-gradient-position), var(--tw-gradient-from) var(--tw-gradient-from-position), var(--tw-gradient-to) var(--tw-gradient-to-position));
   }
-  .from-\[\#05070B\]\/85 {
-    --tw-gradient-from: color-mix(in oklab, #05070B 85%, transparent);
-    --tw-gradient-stops: var(--tw-gradient-via-stops, var(--tw-gradient-position), var(--tw-gradient-from) var(--tw-gradient-from-position), var(--tw-gradient-to) var(--tw-gradient-to-position));
-  }
   .from-\[\#06101E\] {
     --tw-gradient-from: #06101E;
     --tw-gradient-stops: var(--tw-gradient-via-stops, var(--tw-gradient-position), var(--tw-gradient-from) var(--tw-gradient-from-position), var(--tw-gradient-to) var(--tw-gradient-to-position));
@@ -4089,6 +4085,11 @@
   }
   .via-\[\#00D1FF\]\/30 {
     --tw-gradient-via: color-mix(in oklab, #00D1FF 30%, transparent);
+    --tw-gradient-via-stops: var(--tw-gradient-position), var(--tw-gradient-from) var(--tw-gradient-from-position), var(--tw-gradient-via) var(--tw-gradient-via-position), var(--tw-gradient-to) var(--tw-gradient-to-position);
+    --tw-gradient-stops: var(--tw-gradient-via-stops);
+  }
+  .via-\[\#00E5FF\] {
+    --tw-gradient-via: #00E5FF;
     --tw-gradient-via-stops: var(--tw-gradient-position), var(--tw-gradient-from) var(--tw-gradient-from-position), var(--tw-gradient-via) var(--tw-gradient-via-position), var(--tw-gradient-to) var(--tw-gradient-to-position);
     --tw-gradient-stops: var(--tw-gradient-via-stops);
   }
@@ -4679,10 +4680,6 @@
   }
   .to-\[\#04060E\] {
     --tw-gradient-to: #04060E;
-    --tw-gradient-stops: var(--tw-gradient-via-stops, var(--tw-gradient-position), var(--tw-gradient-from) var(--tw-gradient-from-position), var(--tw-gradient-to) var(--tw-gradient-to-position));
-  }
-  .to-\[\#05070B\]\/40 {
-    --tw-gradient-to: color-mix(in oklab, #05070B 40%, transparent);
     --tw-gradient-stops: var(--tw-gradient-via-stops, var(--tw-gradient-position), var(--tw-gradient-from) var(--tw-gradient-from-position), var(--tw-gradient-to) var(--tw-gradient-to-position));
   }
   .to-\[\#06101E\] {
@@ -5354,6 +5351,9 @@
   .pl-11 {
     padding-left: calc(var(--spacing) * 11);
   }
+  .pl-\[0\.38em\] {
+    padding-left: 0.38em;
+  }
   .text-center {
     text-align: center;
   }
@@ -5546,6 +5546,10 @@
   .tracking-\[0\.26em\] {
     --tw-tracking: 0.26em;
     letter-spacing: 0.26em;
+  }
+  .tracking-\[0\.38em\] {
+    --tw-tracking: 0.38em;
+    letter-spacing: 0.38em;
   }
   .tracking-\[8px\] {
     --tw-tracking: 8px;
@@ -5982,6 +5986,9 @@
   }
   .opacity-30 {
     opacity: 30%;
+  }
+  .opacity-35 {
+    opacity: 35%;
   }
   .opacity-40 {
     opacity: 40%;
@@ -7134,16 +7141,8 @@
     --tw-blur: blur(var(--blur-xl));
     filter: var(--tw-blur,) var(--tw-brightness,) var(--tw-contrast,) var(--tw-grayscale,) var(--tw-hue-rotate,) var(--tw-invert,) var(--tw-saturate,) var(--tw-sepia,) var(--tw-drop-shadow,);
   }
-  .brightness-105 {
-    --tw-brightness: brightness(105%);
-    filter: var(--tw-blur,) var(--tw-brightness,) var(--tw-contrast,) var(--tw-grayscale,) var(--tw-hue-rotate,) var(--tw-invert,) var(--tw-saturate,) var(--tw-sepia,) var(--tw-drop-shadow,);
-  }
   .brightness-110 {
     --tw-brightness: brightness(110%);
-    filter: var(--tw-blur,) var(--tw-brightness,) var(--tw-contrast,) var(--tw-grayscale,) var(--tw-hue-rotate,) var(--tw-invert,) var(--tw-saturate,) var(--tw-sepia,) var(--tw-drop-shadow,);
-  }
-  .contrast-105 {
-    --tw-contrast: contrast(105%);
     filter: var(--tw-blur,) var(--tw-brightness,) var(--tw-contrast,) var(--tw-grayscale,) var(--tw-hue-rotate,) var(--tw-invert,) var(--tw-saturate,) var(--tw-sepia,) var(--tw-drop-shadow,);
   }
   .drop-shadow {
