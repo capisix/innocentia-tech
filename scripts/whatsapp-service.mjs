@@ -10,6 +10,7 @@ import path from "path";
 import http from "http";
 import pino from "pino";
 import { getIntelligentHumanReply } from "../src/lib/conversationalAI.ts";
+import { routeAndGenerateMultiAgentReply } from "../src/lib/multiAgentRouter.ts";
 
 const AUTH_DIR = path.resolve("./.whatsapp_auth");
 const QR_HTML_PATH = path.resolve("./public/whatsapp-qr.html");
@@ -19,17 +20,25 @@ const ENV_PATH = path.resolve("./.env.local");
 let groqApiKey = process.env.GROQ_API_KEY || "";
 let geminiApiKey = process.env.GEMINI_API_KEY || "";
 let openaiApiKey = process.env.OPENAI_API_KEY || "";
+let supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL || "";
+let supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || process.env.SUPABASE_ANON_KEY || "";
 
 if (fs.existsSync(ENV_PATH)) {
   const envContent = fs.readFileSync(ENV_PATH, "utf8");
   const groqMatch = envContent.match(/GROQ_API_KEY=([^\r\n]+)/);
-  if (groqMatch) groqApiKey = groqMatch[1].trim();
+  if (groqMatch && !groqApiKey) groqApiKey = groqMatch[1].trim();
 
   const geminiMatch = envContent.match(/GEMINI_API_KEY=([^\r\n]+)/);
-  if (geminiMatch) geminiApiKey = geminiMatch[1].trim();
+  if (geminiMatch && !geminiApiKey) geminiApiKey = geminiMatch[1].trim();
 
   const openaiMatch = envContent.match(/OPENAI_API_KEY=([^\r\n]+)/);
-  if (openaiMatch) openaiApiKey = openaiMatch[1].trim();
+  if (openaiMatch && !openaiApiKey) openaiApiKey = openaiMatch[1].trim();
+
+  const supaUrlMatch = envContent.match(/NEXT_PUBLIC_SUPABASE_URL=([^\r\n]+)/);
+  if (supaUrlMatch && !supabaseUrl) supabaseUrl = supaUrlMatch[1].trim();
+
+  const supaKeyMatch = envContent.match(/NEXT_PUBLIC_SUPABASE_ANON_KEY=([^\r\n]+)/);
+  if (supaKeyMatch && !supabaseAnonKey) supabaseAnonKey = supaKeyMatch[1].trim();
 }
 
 if (!fs.existsSync(AUTH_DIR)) {
@@ -144,7 +153,7 @@ function detectLanguage(text, history = []) {
   return "es";
 }
 
-async function getSmartAIResponse(cleanText, history = []) {
+async function getSmartAIResponse(cleanText, history = [], senderPhone = "") {
   const lang = detectLanguage(cleanText, history);
   const trimmed = cleanText.trim();
   const lower = trimmed.toLowerCase();
@@ -240,62 +249,36 @@ async function getSmartAIResponse(cleanText, history = []) {
     };
   }
 
-  if (groqApiKey) {
-    const langDirective = lang === "en"
-      ? `CRITICAL MANDATORY INSTRUCTION: The user is speaking in ENGLISH. You MUST answer 100% in natural, fluent, professional ENGLISH. Do NOT output any Spanish words.`
-      : `INSTRUCCIÓN DE IDIOMA: El usuario habla en ESPAÑOL. Responde 100% en español natural, directo y profesional. NUNCA respondas en inglés.`;
-
-    const groqMessages = [
-      { role: "system", content: `${systemInstruction}\n\n${langDirective}` },
-      ...history.slice(-8).map((m) => ({
-        role: m.sender === "user" ? "user" : "assistant",
-        content: m.text,
-      })),
-      { role: "user", content: cleanText },
-    ];
-
-    // Multi-model failover across Groq models so 429 OTPM limits never cause a fallback
-    const groqModels = [
-      { id: "qwen/qwen3.8-27b", maxTokens: 300 },
-      { id: "openai/gpt-oss-120b", maxTokens: 400 },
-      { id: "openai/gpt-oss-20b", maxTokens: 400 },
-    ];
-
-    for (const modelCfg of groqModels) {
-      try {
-        const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${groqApiKey}`,
-          },
-          body: JSON.stringify({
-            model: modelCfg.id,
-            messages: groqMessages,
-            temperature: 0.5,
-            max_tokens: modelCfg.maxTokens,
-          }),
-        });
-
-        if (res.ok) {
-          const data = await res.json();
-          const content = (data.choices?.[0]?.message?.content || "").trim();
-          const cleanJson = content.replace(/^```json\s*/i, "").replace(/```$/i, "").trim();
-          const jsonMatch = cleanJson.match(/\{[\s\S]*\}/);
-          if (jsonMatch) {
-            const parsed = JSON.parse(jsonMatch[0]);
-            if (parsed.text && Array.isArray(parsed.text) && parsed.text.length > 0) {
-              parsed.lang = lang;
-              return parsed;
-            }
-          }
-        } else {
-          const errTxt = await res.text();
-          addLog(`⚠️ Groq (${modelCfg.id}) status ${res.status}: intentando siguiente modelo...`);
+  // 5. Multi-Agent Router Engine:
+  //    - SOFÍA (Diseño, Marca, Logos, Campañas de Marketing) → OpenAI / ChatGPT
+  //    - IVÁN (Sistemas, Segmentación, Automatizaciones, WebApps, Bots) → Google Gemini
+  //    - Contexto automático del proyecto creado del cliente (Supabase + Studio Registry)
+  //    - Respaldo automático con Groq si falta alguna API key
+  if (openaiApiKey || geminiApiKey || groqApiKey) {
+    try {
+      const routedReply = await routeAndGenerateMultiAgentReply(
+        {
+          message: cleanText,
+          history,
+          lang,
+          channel: "whatsapp",
+          phone: senderPhone,
+        },
+        {
+          openaiApiKey,
+          geminiApiKey,
+          groqApiKey,
+          supabaseUrl,
+          supabaseAnonKey,
+          onLog: addLog,
         }
-      } catch (err) {
-        addLog(`⚠️ Error en modelo ${modelCfg.id}: ${err.message}`);
+      );
+
+      if (routedReply && Array.isArray(routedReply.text) && routedReply.text.length > 0) {
+        return routedReply;
       }
+    } catch (routerErr) {
+      addLog(`⚠️ Error en Router Multi-Agente: ${routerErr.message}`);
     }
   }
 
@@ -555,21 +538,22 @@ async function startWhatsAppBot() {
         // Small realistic human typing delay (800ms)
         await new Promise((res) => setTimeout(res, 800));
 
-        // Get AI consultative reply (Groq AI with local engine fallback)
-        const reply = await getSmartAIResponse(cleanText, history);
+        // Get Multi-Agent AI reply (Sofía → OpenAI/ChatGPT, Iván → Google Gemini, Groq failover + Supabase project context)
+        const reply = await getSmartAIResponse(cleanText, history, remoteJid);
 
         // Format message with rich icons, headers and clean links for WhatsApp
         let responseText = "";
         let header = "";
 
         const isEn = reply.lang === "en";
+        const projectTag = reply.matchedProject ? `\n📁 _Proyecto: ${reply.matchedProject.company} (${reply.matchedProject.folio})_` : "";
 
         if (reply.type === "sofia") {
-          header = isEn ? "✨ *SOFÍA • UX & DESIGN* 🎨\n──────────" : "✨ *SOFÍA • UX & DISEÑO* 🎨\n──────────";
+          header = (isEn ? "✨ *SOFÍA • BRAND & DESIGN* 🎨" : "✨ *SOFÍA • MARCA & DISEÑO* 🎨") + projectTag + "\n──────────";
         } else if (reply.type === "ivan") {
-          header = isEn ? "⚡ *IVÁN • DEV & TECH* 💻\n──────────" : "⚡ *IVÁN • DEV & TECH* 💻\n──────────";
+          header = (isEn ? "⚡ *IVÁN • SYSTEMS & SEGMENTATION* 💻" : "⚡ *IVÁN • SISTEMAS & SEGMENTACIÓN* 💻") + projectTag + "\n──────────";
         } else {
-          header = "🚀 *INNOCENTIA TECH* 💎\n──────────";
+          header = "🚀 *INNOCENTIA TECH* 💎" + projectTag + "\n──────────";
         }
 
         let body = reply.text
@@ -648,18 +632,27 @@ const server = http.createServer((req, res) => {
     body { background: #07070D; color: #00D1FF; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", monospace; padding: 25px; margin: 0; }
     .card { background: #11111E; border: 1px solid rgba(255,255,255,0.1); border-radius: 16px; padding: 20px; max-width: 900px; margin: 0 auto; box-shadow: 0 0 30px rgba(0,0,0,0.5); }
     h2 { color: #fff; margin-top: 0; font-size: 18px; }
-    .status-badge { display: inline-block; padding: 4px 12px; border-radius: 20px; font-weight: bold; font-size: 12px; margin-bottom: 15px; }
+    .status-badge { display: inline-block; padding: 4px 12px; border-radius: 20px; font-weight: bold; font-size: 12px; margin-bottom: 10px; margin-right: 8px; }
     .connected { background: rgba(0, 255, 128, 0.15); color: #00FF80; border: 1px solid #00FF80; }
     .waiting { background: rgba(255, 180, 0, 0.15); color: #FFB400; border: 1px solid #FFB400; }
+    .engine-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+    .engine-pill { padding: 4px 10px; border-radius: 10px; font-size: 11px; font-weight: 700; border: 1px solid rgba(255,255,255,0.12); background: rgba(255,255,255,0.04); color: #D1D5DB; }
+    .engine-ok { border-color: rgba(0,255,128,0.4); color: #00FF80; background: rgba(0,255,128,0.08); }
+    .engine-warn { border-color: rgba(255,180,0,0.4); color: #FFB400; background: rgba(255,180,0,0.08); }
     .terminal { background: #05050A; border-radius: 10px; padding: 15px; font-family: monospace; font-size: 13px; line-height: 1.6; max-height: 500px; overflow-y: auto; color: #D1D5DB; }
     .log-line { margin: 3px 0; }
   </style>
 </head>
 <body>
   <div class="card">
-    <h2>🚀 Innocentia Tech • WhatsApp Live Monitor</h2>
+    <h2>🚀 Innocentia Tech • WhatsApp Live Monitor (Multi-Agente)</h2>
     <div class="status-badge ${isWhatsAppConnected ? "connected" : "waiting"}">
       ${isWhatsAppConnected ? "🟢 CONECTADO A WHATSAPP (24/7 ACTIVO)" : "🟡 ESPERANDO CONEXIÓN"}
+    </div>
+    <div class="engine-row">
+      <span class="engine-pill ${openaiApiKey ? "engine-ok" : "engine-warn"}">🎨 Sofía (Diseño/Marca): ${openaiApiKey ? "OpenAI ChatGPT ✅" : "Respaldo Groq (agrega OPENAI_API_KEY)"}</span>
+      <span class="engine-pill ${geminiApiKey ? "engine-ok" : "engine-warn"}">⚙️ Iván (Sistemas/Segmentación): ${geminiApiKey ? "Google Gemini ✅" : "Respaldo Groq (agrega GEMINI_API_KEY)"}</span>
+      <span class="engine-pill ${supabaseUrl && supabaseAnonKey ? "engine-ok" : "engine-warn"}">🗄️ Proyectos Supabase: ${supabaseUrl && supabaseAnonKey ? "Conectado ✅" : "Solo registro local"}</span>
     </div>
     <div class="terminal">
       ${logBuffer.map((l) => `<div class="log-line">${l}</div>`).join("") || "<div>Iniciando logs...</div>"}
@@ -702,6 +695,11 @@ const server = http.createServer((req, res) => {
         connected: isWhatsAppConnected,
         qr: latestQrDataUrl || null,
         lastConnected: lastConnectedAt,
+        agents: {
+          sofia: openaiApiKey ? "openai-chatgpt" : "groq-failover",
+          ivan: geminiApiKey ? "google-gemini" : "groq-failover",
+          supabaseProjects: Boolean(supabaseUrl && supabaseAnonKey),
+        },
       })
     );
     return;
