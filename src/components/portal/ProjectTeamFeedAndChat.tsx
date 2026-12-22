@@ -1251,7 +1251,7 @@ ${pricingText}
               </button>
 
               <a
-                href="https://innocentia-tech.onrender.com/qr"
+                href="https://whatsapp-bot-production-6aa56f5b.up.railway.app/qr"
                 target="_blank"
                 rel="noreferrer"
                 className="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-mono font-black text-xs flex items-center gap-1.5 transition-all shadow-lg"
@@ -1261,7 +1261,7 @@ ${pricingText}
               </a>
 
               <a
-                href="https://innocentia-tech.onrender.com/reset"
+                href="https://whatsapp-bot-production-6aa56f5b.up.railway.app/reset"
                 target="_blank"
                 rel="noreferrer"
                 onClick={(e) => {
@@ -1286,17 +1286,17 @@ ${pricingText}
                   1. Escáner de Código QR / Estado de Conexión
                 </span>
                 <a
-                  href="https://innocentia-tech.onrender.com/qr"
+                  href="https://whatsapp-bot-production-6aa56f5b.up.railway.app/qr"
                   target="_blank"
                   rel="noreferrer"
                   className="text-[11px] font-mono text-emerald-400 hover:underline"
                 >
-                  innocentia-tech.onrender.com/qr ↗
+                  whatsapp-bot-production-6aa56f5b.up.railway.app/qr ↗
                 </a>
               </div>
               <iframe
                 key={`qr-${waRefreshKey}`}
-                src="https://innocentia-tech.onrender.com/qr"
+                src="https://whatsapp-bot-production-6aa56f5b.up.railway.app/qr"
                 title="Vincular QR WhatsApp Innocentia Tech"
                 className="w-full h-[520px] bg-[#07070D] border-none"
               />
@@ -1310,17 +1310,17 @@ ${pricingText}
                   2. Monitor de Mensajes y Respuestas en Vivo
                 </span>
                 <a
-                  href="https://innocentia-tech.onrender.com/logs"
+                  href="https://whatsapp-bot-production-6aa56f5b.up.railway.app/logs"
                   target="_blank"
                   rel="noreferrer"
                   className="text-[11px] font-mono text-[#00D1FF] hover:underline"
                 >
-                  innocentia-tech.onrender.com/logs ↗
+                  whatsapp-bot-production-6aa56f5b.up.railway.app/logs ↗
                 </a>
               </div>
               <iframe
                 key={`logs-${waRefreshKey}`}
-                src="https://innocentia-tech.onrender.com/logs"
+                src="https://whatsapp-bot-production-6aa56f5b.up.railway.app/logs"
                 title="Monitor Live Logs WhatsApp"
                 className="w-full h-[520px] bg-[#05050A] border-none"
               />

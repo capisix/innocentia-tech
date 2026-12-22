@@ -1178,7 +1178,10 @@ const server = http.createServer(async (req, res) => {
   }
 
   if (urlPath === "/api/status") {
-    res.writeHead(200, { "Content-Type": "application/json" });
+    res.writeHead(200, {
+      "Content-Type": "application/json",
+      "Access-Control-Allow-Origin": "*",
+    });
     res.end(
       JSON.stringify({
         connected: isWhatsAppConnected,

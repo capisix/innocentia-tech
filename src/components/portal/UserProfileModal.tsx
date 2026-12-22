@@ -62,7 +62,7 @@ export default function UserProfileModal({
     let isCancelled = false;
     const fetchBotStatus = async () => {
       try {
-        const res = await fetch("https://innocentia-tech.onrender.com/api/status");
+        const res = await fetch("https://whatsapp-bot-production-6aa56f5b.up.railway.app/api/status");
         if (res.ok) {
           const data = await res.json();
           if (!isCancelled) {
@@ -745,7 +745,7 @@ export default function UserProfileModal({
               {/* Embedded logs iframe */}
               <iframe
                 key={iframeKey}
-                src="https://innocentia-tech.onrender.com/logs"
+                src="https://whatsapp-bot-production-6aa56f5b.up.railway.app/logs"
                 title="Logs de WhatsApp Innocentia Tech"
                 className="w-full h-[280px] bg-[#05050A] border-none"
               />
@@ -763,7 +763,7 @@ export default function UserProfileModal({
               </button>
 
               <a
-                href="https://innocentia-tech.onrender.com/logs"
+                href="https://whatsapp-bot-production-6aa56f5b.up.railway.app/logs"
                 target="_blank"
                 rel="noreferrer"
                 className="p-2 rounded-xl bg-[#00D1FF]/10 hover:bg-[#00D1FF]/25 text-[#00D1FF] border border-[#00D1FF]/30 text-[10px] font-bold flex items-center justify-center gap-1.5 transition-all text-center"
@@ -773,7 +773,7 @@ export default function UserProfileModal({
               </a>
 
               <a
-                href="https://innocentia-tech.onrender.com/qr"
+                href="https://whatsapp-bot-production-6aa56f5b.up.railway.app/qr"
                 target="_blank"
                 rel="noreferrer"
                 className="p-2 rounded-xl bg-purple-500/10 hover:bg-purple-500/25 text-purple-300 border border-purple-500/30 text-[10px] font-bold flex items-center justify-center gap-1.5 transition-all text-center"
@@ -783,7 +783,7 @@ export default function UserProfileModal({
               </a>
 
               <a
-                href="https://innocentia-tech.onrender.com/reset"
+                href="https://whatsapp-bot-production-6aa56f5b.up.railway.app/reset"
                 target="_blank"
                 rel="noreferrer"
                 onClick={(e) => {
