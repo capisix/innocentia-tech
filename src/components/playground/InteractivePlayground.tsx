@@ -312,56 +312,41 @@ export default function InteractivePlayground({ onOpenProjectModal }: Interactiv
   };
 
   return (
-    <section id="playground" className="relative py-20 bg-transparent overflow-hidden border-t border-white/10">
-      <div className="max-w-[1440px] mx-auto px-8 relative z-10 space-y-8">
-        {/* ========================================================== */}
-        {/* DUAL CORE HERO BANNER (PUNTO 5: CREATIVIDAD + INGENIERÍA) */}
-        {/* ========================================================== */}
-        <div className="rounded-3xl bg-gradient-to-r from-[#FF3B5C]/15 via-purple-950/30 to-[#00E5FF]/15 border border-white/20 p-6 backdrop-blur-2xl text-left flex flex-col md:flex-row items-center justify-between gap-6 shadow-xl">
-          <div className="space-y-1 max-w-xl">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 text-xs font-mono font-bold text-white uppercase">
-              <Sparkles className="w-3.5 h-3.5 text-[#00E5FF]" />
-              <span>SISTEMA DUAL CORE INNOCENTIA</span>
+    <section id="playground" className="relative py-24 sm:py-28 bg-transparent overflow-hidden border-t border-white/[0.08]">
+      <div className="max-w-[1380px] mx-auto px-5 sm:px-8 relative z-10 space-y-10">
+        {/* Architectural Section Header */}
+        <div className="flex flex-col lg:flex-row items-start lg:items-end justify-between gap-6 pb-8 border-b border-white/[0.08]">
+          <div className="space-y-4 text-left max-w-2xl">
+            <div className="inline-flex items-center gap-3 text-[11px] font-mono tracking-[0.22em] text-[#00E5FF] uppercase">
+              <span className="w-6 h-px bg-[#00E5FF]" />
+              <span>SISTEMA DUAL CORE · SIMULADOR EN VIVO</span>
             </div>
-            <h3 className="text-2xl sm:text-3xl font-black text-white uppercase tracking-tight">
-              Creatividad <span className="text-[#FF8800]">+</span> Ingeniería
-            </h3>
-            <p className="text-xs sm:text-sm text-gray-300 font-light">
-              Imaginación + Software • Diseño + Arquitectura • Sofía + Iván
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2 font-mono text-xs">
-            <div className="px-3.5 py-2 rounded-xl bg-[#FF3B5C]/15 border border-[#FF3B5C]/50 text-white font-bold flex items-center gap-2">
-              <span className="w-2.5 h-2.5 rounded-full bg-[#FF3B5C] animate-pulse" />
-              <span>🔴 SOFÍA: Diseño & Emoción</span>
-            </div>
-            <span className="text-gray-400 font-bold">+</span>
-            <div className="px-3.5 py-2 rounded-xl bg-[#00E5FF]/15 border border-[#00E5FF]/50 text-white font-bold flex items-center gap-2">
-              <span className="w-2.5 h-2.5 rounded-full bg-[#00E5FF] animate-pulse" />
-              <span>🔵 IVÁN: Software & Cloud</span>
-            </div>
-          </div>
-        </div>
-
-        {/* Section Header */}
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
-          <div className="space-y-2 text-left max-w-2xl">
-            <h2 className="text-4xl sm:text-5xl font-black text-white tracking-tight uppercase leading-none">
-              LABORATORIO INNOCENTIA
+            <h2 className="font-editorial text-4xl sm:text-5xl lg:text-[58px] text-white tracking-tight leading-[1.03]">
+              Laboratorio <span className="italic text-slate-300">Innocentia.</span>
             </h2>
-            <p className="text-gray-300 text-sm sm:text-base font-light leading-relaxed">
-              Experimenta cómo Sofía e Iván transforman una idea en arquitectura, interfaz y código funcional en tiempo real.
+            <p className="text-slate-400 text-sm sm:text-base font-normal leading-relaxed">
+              Experimenta en tiempo real cómo Sofía (Diseño &amp; UX) e Iván (Ingeniería &amp; Cloud) transforman una idea en arquitectura, interfaz y telemetría funcional.
             </p>
           </div>
 
-          <button
-            onClick={onOpenProjectModal}
-            className="inline-flex items-center gap-3 px-8 py-4 rounded-full bg-gradient-to-r from-[#00E5FF] via-[#3B82F6] to-[#8A2BE2] text-white font-bold text-xs sm:text-sm uppercase tracking-wider transition-all shadow-[0_0_30px_rgba(0,229,255,0.5)] hover:scale-105 cursor-pointer flex-shrink-0"
-          >
-            <span>Crear mi prototipo</span>
-            <ArrowRight className="w-4 h-4" />
-          </button>
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="hidden sm:flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white/[0.03] border border-white/[0.09] font-mono text-[11px]">
+              <span className="w-2 h-2 rounded-full bg-[#FF3858]" />
+              <span className="text-slate-300">SOFÍA</span>
+              <span className="text-slate-600">+</span>
+              <span className="w-2 h-2 rounded-full bg-[#00E5FF]" />
+              <span className="text-slate-300">IVÁN</span>
+            </div>
+
+            <button
+              type="button"
+              onClick={onOpenProjectModal}
+              className="shimmer-sweep inline-flex items-center gap-2.5 px-6 py-3.5 rounded-xl bg-white hover:bg-slate-100 text-[#05070B] font-mono font-bold text-xs uppercase tracking-[0.14em] transition-all cursor-pointer shrink-0"
+            >
+              <span>Crear mi prototipo</span>
+              <ArrowRight className="w-4 h-4" />
+            </button>
+          </div>
         </div>
 
         {/* 6 Visual Suggested Topics */}

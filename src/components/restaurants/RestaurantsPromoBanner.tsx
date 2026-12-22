@@ -13,10 +13,10 @@ export default function RestaurantsPromoBanner() {
   return (
     <section
       id="restaurantes"
-      className="relative py-16 sm:py-20 bg-transparent overflow-hidden border-t border-white/10"
+      className="relative py-20 sm:py-24 bg-transparent overflow-hidden border-t border-white/[0.08]"
     >
-      <div className="max-w-[1440px] mx-auto px-6 sm:px-8 relative z-10">
-        <div className="relative rounded-[36px] bg-gradient-to-br from-[#1f0d16]/95 via-[#0b0a12]/95 to-[#181109]/95 border-2 border-[#FF3858]/55 hover:border-[#FF8800] p-6 sm:p-10 shadow-[0_25px_85px_rgba(255,56,88,0.2)] transition-all duration-500 overflow-hidden backdrop-blur-2xl">
+      <div className="max-w-[1380px] mx-auto px-5 sm:px-8 relative z-10">
+        <div className="relative rounded-[28px] bg-gradient-to-br from-[#190B12]/95 via-[#090D14]/95 to-[#15100A]/95 border border-white/[0.12] hover:border-[#FF3858]/50 p-6 sm:p-10 shadow-[0_28px_80px_-24px_rgba(0,0,0,0.85)] transition-all duration-500 overflow-hidden backdrop-blur-2xl">
           {/* Ambient Glows */}
           <div className="absolute -top-28 -left-24 w-96 h-96 bg-[#FF3858]/20 rounded-full blur-[120px] pointer-events-none" />
           <div className="absolute -bottom-28 -right-24 w-96 h-96 bg-[#FF8800]/20 rounded-full blur-[120px] pointer-events-none" />

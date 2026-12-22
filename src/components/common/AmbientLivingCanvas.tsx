@@ -12,10 +12,10 @@ interface AmbientLivingCanvasProps {
 
 export default function AmbientLivingCanvas({
   variant = "default",
-  starCount = 140,
+  starCount = 130,
   mouseRadius = 180,
   showVeins = true,
-  showGrid = true,
+  showGrid = false,
 }: AmbientLivingCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 

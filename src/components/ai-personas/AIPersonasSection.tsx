@@ -120,23 +120,26 @@ export default function AIPersonasSection() {
   }, []);
 
   return (
-    <section id="ai-personas" className="relative py-24 bg-transparent overflow-hidden border-t border-white/10">
-      {/* Background Ambience & Cyber Glow */}
-      <div className="absolute top-0 left-0 w-1/2 h-full bg-gradient-to-br from-[#FF3858]/25 via-[#FF3858]/8 to-transparent pointer-events-none blur-[140px]" />
-      <div className="absolute top-0 right-0 w-1/2 h-full bg-gradient-to-bl from-[#00D1FF]/25 via-[#00D1FF]/8 to-transparent pointer-events-none blur-[140px]" />
+    <section id="ai-personas" className="relative py-24 sm:py-28 bg-transparent overflow-hidden border-t border-white/[0.08]">
+      {/* Subtle Dual-Core Ambient Glow */}
+      <div className="absolute top-0 left-0 w-1/2 h-full bg-gradient-to-br from-[#FF3858]/10 via-transparent to-transparent pointer-events-none blur-[150px]" />
+      <div className="absolute top-0 right-0 w-1/2 h-full bg-gradient-to-bl from-[#00E5FF]/10 via-transparent to-transparent pointer-events-none blur-[150px]" />
 
-      <div className="max-w-[1240px] mx-auto px-3 sm:px-6 lg:px-8 relative z-10 space-y-8 sm:space-y-10">
-        {/* Section Header */}
-        <div className="text-center max-w-3xl mx-auto space-y-2 sm:space-y-3">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1 sm:px-4 sm:py-1.5 rounded-full bg-white/[0.04] border border-white/15 text-[11px] sm:text-xs font-mono tracking-wider text-[#FF3858] uppercase shadow-lg">
-            <Sparkles className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-            <span>IDENTIDAD & DUAL CORE</span>
+      <div className="max-w-[1320px] mx-auto px-5 sm:px-8 relative z-10 space-y-12">
+        {/* Editorial Section Header */}
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 pb-8 border-b border-white/[0.08] text-left">
+          <div className="space-y-4 max-w-2xl">
+            <div className="inline-flex items-center gap-3 text-[11px] font-mono tracking-[0.22em] text-[#FF3858] uppercase">
+              <span className="w-6 h-px bg-[#FF3858]" />
+              <span>IDENTIDAD &amp; DUAL CORE</span>
+            </div>
+            <h2 className="font-editorial text-4xl sm:text-5xl lg:text-[58px] text-white tracking-tight leading-[1.03]">
+              Las dos inteligencias de{" "}
+              <span className="italic text-slate-300">Innocentia.</span>
+            </h2>
           </div>
-          <h2 className="text-2xl sm:text-4xl md:text-5xl font-black text-white tracking-tight uppercase">
-            LAS DOS INTELIGENCIAS DE INNOCENTIA
-          </h2>
-          <p className="text-gray-300 text-xs sm:text-sm md:text-base font-light max-w-2xl mx-auto">
-            Donde la imaginación se convierte en tecnología. Creatividad + Ingeniería trabajando en perfecta armonía.
+          <p className="text-slate-400 text-sm sm:text-base font-normal max-w-md leading-relaxed">
+            Donde la imaginación se convierte en tecnología. Creatividad e ingeniería trabajando en perfecta armonía.
           </p>
         </div>
 

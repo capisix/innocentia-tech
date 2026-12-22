@@ -50,31 +50,27 @@ export default function PhilosophySection() {
   return (
     <section
       id="filosofia"
-      className="relative py-16 lg:py-24 bg-transparent overflow-hidden border-t border-b border-white/5"
+      className="relative py-20 lg:py-28 bg-transparent overflow-hidden border-t border-white/[0.08]"
     >
-      <div className="max-w-[1440px] mx-auto px-6 sm:px-8 relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-6 items-center">
+      <div className="max-w-[1380px] mx-auto px-5 sm:px-8 relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-8 items-center">
         {/* Left Column: Title & Text */}
         <div className="lg:col-span-4 space-y-5 text-left relative z-20">
-          {/* Overline with Neon Pink Line */}
-          <div className="flex items-center gap-4">
-            <span className="text-xs sm:text-[13px] font-sans text-gray-200 uppercase tracking-[0.28em] font-medium whitespace-nowrap">
-              FILOSOFÍA INNOCENTIA
-            </span>
-            <span className="w-14 sm:w-20 h-[2px] bg-[#FF007A] shadow-[0_0_12px_#FF007A,0_0_24px_#FF007A] rounded-full" />
+          {/* Overline with Subtle Editorial Rule */}
+          <div className="inline-flex items-center gap-3 text-[11px] font-mono tracking-[0.22em] text-[#FF3858] uppercase">
+            <span className="w-6 h-px bg-[#FF3858]" />
+            <span>FILOSOFÍA INNOCENTIA</span>
           </div>
 
-          {/* Main Heading: ¿QUÉ ES / INNOCENTIA? */}
-          <h2 className="uppercase leading-none select-none">
-            <span className="block text-4xl sm:text-5xl xl:text-[56px] font-black text-white tracking-tight">
-              ¿QUÉ ES
-            </span>
-            <span className="block mt-1.5 text-3xl sm:text-4xl xl:text-[44px] font-light text-white tracking-[0.14em]">
-              INNOCENTIA?
+          {/* Main Heading: ¿Qué es Innocentia? */}
+          <h2 className="font-editorial text-4xl sm:text-5xl xl:text-[58px] text-white leading-[1.02] tracking-tight">
+            ¿Qué es{" "}
+            <span className="block italic text-slate-300 mt-1">
+              Innocentia?
             </span>
           </h2>
 
           {/* Description */}
-          <p className="text-gray-300 text-sm sm:text-base font-light leading-relaxed max-w-md">
+          <p className="text-slate-400 text-sm sm:text-base font-normal leading-relaxed max-w-md">
             Unimos imaginación y tecnología para crear soluciones digitales que cambian realidades.
           </p>
 
@@ -82,10 +78,10 @@ export default function PhilosophySection() {
           <div className="pt-2">
             <a
               href="#servicios"
-              className="inline-flex items-center gap-3 px-7 py-3.5 rounded-full bg-[#110617]/80 border border-[#FF007A]/80 hover:border-[#FF007A] text-white text-xs sm:text-sm font-bold uppercase tracking-[0.15em] transition-all duration-300 shadow-[0_0_22px_rgba(255,0,122,0.4),inset_0_0_12px_rgba(255,0,122,0.2)] hover:shadow-[0_0_32px_rgba(255,0,122,0.75),inset_0_0_18px_rgba(255,0,122,0.35)] hover:scale-105 group"
+              className="shimmer-sweep inline-flex items-center gap-3 px-6 py-3.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.09] border border-white/[0.14] hover:border-[#FF3858]/60 text-white text-[11px] font-mono font-bold uppercase tracking-[0.16em] transition-all duration-300 group"
             >
               <span>CONOCE MÁS</span>
-              <ArrowRight className="w-4 h-4 text-[#FF007A] group-hover:translate-x-1 transition-transform" />
+              <ArrowRight className="w-4 h-4 text-[#FF3858] group-hover:translate-x-1 transition-transform" />
             </a>
           </div>
         </div>

@@ -441,39 +441,40 @@ export default function CaseStudiesSection({
 
   return (
     <>
-      <section id="proyectos" className="relative py-24 bg-transparent overflow-hidden border-t border-white/10">
-        <div className="max-w-[1440px] mx-auto px-6 sm:px-8 relative z-10 space-y-12">
-          {/* Header */}
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
-            <div className="space-y-3 text-left max-w-2xl">
-              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/[0.04] border border-white/15 text-xs font-mono tracking-wider text-[#FF8800] uppercase">
-                <Sparkles className="w-3.5 h-3.5" />
+      <section id="proyectos" className="relative py-24 sm:py-28 bg-transparent overflow-hidden border-t border-white/[0.08]">
+        <div className="max-w-[1380px] mx-auto px-5 sm:px-8 relative z-10 space-y-12">
+          {/* Editorial Header */}
+          <div className="flex flex-col lg:flex-row items-start lg:items-end justify-between gap-6 pb-8 border-b border-white/[0.08]">
+            <div className="space-y-4 text-left max-w-2xl">
+              <div className="inline-flex items-center gap-3 text-[11px] font-mono tracking-[0.22em] text-[#D5B77B] uppercase">
+                <span className="w-6 h-px bg-[#D5B77B]" />
                 <span>CASOS DE ÉXITO &amp; SOFTWARE EN PRODUCCIÓN</span>
               </div>
-              <h2 className="text-4xl sm:text-6xl font-black text-white tracking-tight uppercase">
-                PROYECTOS QUE GENERAN IMPACTO
+              <h2 className="font-editorial text-4xl sm:text-5xl lg:text-[58px] text-white tracking-tight leading-[1.03]">
+                Proyectos que generan{" "}
+                <span className="italic text-slate-300">impacto real.</span>
               </h2>
-              <p className="text-gray-300 text-sm sm:text-base font-light">
-                Haz clic en cualquier proyecto para ver sus características, reducción de costos, automatización y ventajas de diseño.
+              <p className="text-slate-400 text-sm sm:text-base font-normal">
+                Explora cada arquitectura en producción, su ahorro operativo, automatización y experiencia de usuario.
               </p>
             </div>
 
-            <div className="flex flex-wrap items-center gap-4">
+            <div className="flex flex-wrap items-center gap-3">
               <Link
                 href="/proyectos"
-                className="inline-flex items-center gap-2 text-xs font-bold text-[#00D1FF] hover:text-white uppercase tracking-wider group cursor-pointer"
+                className="px-5 py-2.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.09] border border-white/[0.12] hover:border-[#00E5FF]/50 inline-flex items-center gap-2 text-[11px] font-mono font-semibold text-white uppercase tracking-[0.14em] group cursor-pointer transition-all"
               >
-                <span>Ver Portafolio Completo</span>
-                <ArrowRight className="w-4 h-4 text-[#00D1FF] group-hover:translate-x-1 transition-transform" />
+                <span>Portafolio Completo</span>
+                <ArrowRight className="w-3.5 h-3.5 text-[#00E5FF] group-hover:translate-x-0.5 transition-transform" />
               </Link>
 
               <button
                 type="button"
                 onClick={handleCreateProject}
-                className="inline-flex items-center gap-2 text-xs font-bold text-gray-300 hover:text-white uppercase tracking-wider group cursor-pointer"
+                className="px-5 py-2.5 rounded-xl bg-white text-[#05070B] hover:bg-slate-100 inline-flex items-center gap-2 text-[11px] font-mono font-bold uppercase tracking-[0.14em] group cursor-pointer transition-all"
               >
-                <span>Crear un nuevo proyecto</span>
-                <ArrowRight className="w-4 h-4 text-[#FF3858] group-hover:translate-x-1 transition-transform" />
+                <span>Nuevo Proyecto</span>
+                <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
               </button>
             </div>
           </div>

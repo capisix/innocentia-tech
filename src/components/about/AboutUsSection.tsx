@@ -59,11 +59,10 @@ export default function AboutUsSection({ onOpenProjectModal }: AboutUsSectionPro
   ];
 
   return (
-    <section id="nosotros" className="relative py-20 bg-transparent overflow-hidden border-t border-white/5">
+    <section id="nosotros" className="relative py-24 bg-transparent overflow-hidden border-t border-white/[0.08]">
       {/* Background ambient radial glows */}
-      <div className="absolute top-0 left-0 w-[500px] h-[500px] bg-[#FF007A]/5 blur-[140px] pointer-events-none rounded-full" />
-      <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-[#00F0FF]/5 blur-[140px] pointer-events-none rounded-full" />
-      <div className="absolute bottom-0 left-1/2 -translate-x-1/2 w-[800px] h-[300px] bg-purple-950/10 blur-[160px] pointer-events-none" />
+      <div className="absolute top-0 left-0 w-[480px] h-[480px] bg-[#FF3858]/5 blur-[150px] pointer-events-none rounded-full" />
+      <div className="absolute top-0 right-0 w-[480px] h-[480px] bg-[#00E5FF]/5 blur-[150px] pointer-events-none rounded-full" />
 
       {/* SVG Definitions for Gradients */}
       <svg className="absolute w-0 h-0 pointer-events-none">
@@ -76,26 +75,26 @@ export default function AboutUsSection({ onOpenProjectModal }: AboutUsSectionPro
         </defs>
       </svg>
 
-      <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 relative z-10 space-y-10">
+      <div className="max-w-[1380px] mx-auto px-5 sm:px-8 relative z-10 space-y-10">
         {/* Navigation Tabs Header */}
         <div className="flex justify-center">
-          <div className="inline-flex p-1.5 rounded-full bg-black/40 border border-white/15 backdrop-blur-2xl shadow-2xl">
+          <div className="inline-flex p-1 rounded-full bg-white/[0.03] border border-white/[0.1] backdrop-blur-2xl">
             <button
               onClick={() => handleTabChange("manifiesto")}
-              className={`px-6 sm:px-8 py-2.5 sm:py-3 rounded-full text-xs sm:text-sm font-black uppercase tracking-wider transition-all duration-300 cursor-pointer ${
+              className={`px-6 sm:px-7 py-2.5 rounded-full text-[11px] font-mono font-bold uppercase tracking-[0.16em] transition-all duration-300 cursor-pointer ${
                 activeTab === "manifiesto"
-                  ? "border border-[#FF007A] bg-[#FF007A]/20 text-white shadow-[0_0_25px_rgba(255,0,122,0.5)]"
-                  : "text-gray-400 hover:text-white"
+                  ? "bg-white text-[#05070B] shadow-md"
+                  : "text-slate-400 hover:text-white"
               }`}
             >
               EL MANIFIESTO
             </button>
             <button
               onClick={() => handleTabChange("principios")}
-              className={`px-6 sm:px-8 py-2.5 sm:py-3 rounded-full text-xs sm:text-sm font-black uppercase tracking-wider transition-all duration-300 cursor-pointer ${
+              className={`px-6 sm:px-7 py-2.5 rounded-full text-[11px] font-mono font-bold uppercase tracking-[0.16em] transition-all duration-300 cursor-pointer ${
                 activeTab === "principios"
-                  ? "border border-[#00F0FF] bg-[#00F0FF]/20 text-white shadow-[0_0_25px_rgba(0,240,255,0.5)]"
-                  : "text-gray-400 hover:text-white"
+                  ? "bg-white text-[#05070B] shadow-md"
+                  : "text-slate-400 hover:text-white"
               }`}
             >
               NUESTROS PRINCIPIOS

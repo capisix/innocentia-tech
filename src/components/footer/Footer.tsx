@@ -55,12 +55,12 @@ export default function Footer() {
   ];
 
   return (
-    <footer className="relative bg-transparent py-16 border-t border-white/10 text-gray-400 text-xs overflow-hidden">
+    <footer className="relative bg-[#04060A]/60 backdrop-blur-md py-20 border-t border-white/[0.08] text-slate-400 text-xs overflow-hidden">
       {/* Subtle ambient gradient backdrops */}
-      <div className="absolute top-0 left-1/4 w-96 h-96 bg-[#00D1FF]/5 rounded-full blur-[140px] pointer-events-none" />
-      <div className="absolute bottom-0 right-1/4 w-96 h-96 bg-[#FF3858]/5 rounded-full blur-[140px] pointer-events-none" />
+      <div className="absolute top-0 left-1/4 w-96 h-96 bg-[#00E5FF]/5 rounded-full blur-[150px] pointer-events-none" />
+      <div className="absolute bottom-0 right-1/4 w-96 h-96 bg-[#FF3858]/5 rounded-full blur-[150px] pointer-events-none" />
 
-      <div className="max-w-7xl mx-auto px-6 space-y-12 relative z-10 text-left">
+      <div className="max-w-[1320px] mx-auto px-5 sm:px-8 space-y-12 relative z-10 text-left">
         {/* Top Header: Logo & Mission Statement */}
         <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-6 pb-8 border-b border-white/10">
           <div className="space-y-2 max-w-xl">

@@ -2,11 +2,12 @@
 
 import React, { useState, useEffect, Suspense } from "react";
 import AmbientLivingCanvas from "../components/common/AmbientLivingCanvas";
-import FloatingChatWidget from "../components/common/FloatingChatWidget";
 import ProjectCreationModal from "../components/common/ProjectCreationModal";
 import ParticleIntro from "../components/intro/ParticleIntro";
 import Navbar from "../components/navbar/Navbar";
 import HeroSection from "../components/hero/HeroSection";
+import InnocentiaAuditShowcase from "../components/showcase/InnocentiaAuditShowcase";
+import TransformGoalSelector from "../components/showcase/TransformGoalSelector";
 import PhilosophySection from "../components/philosophy/PhilosophySection";
 import AboutUsSection from "../components/about/AboutUsSection";
 import ServicesNeuralNetwork from "../components/services/ServicesNeuralNetwork";
@@ -17,6 +18,7 @@ import CaseStudiesSection from "../components/cases/CaseStudiesSection";
 import RestaurantsPromoBanner from "../components/restaurants/RestaurantsPromoBanner";
 import TechStackSection from "../components/tech/TechStackSection";
 import CommunitySection from "../components/community/CommunitySection";
+import FAQSection from "../components/faq/FAQSection";
 import PromptCTASection from "../components/cta/PromptCTASection";
 import Footer from "../components/footer/Footer";
 import PublicTelemetryHUD from "../components/common/PublicTelemetryHUD";
@@ -25,8 +27,6 @@ import { openAdvisorChat } from "../lib/formAdvisors";
 function HomeContent() {
   const [showIntro, setShowIntro] = useState(false);
   const [isProjectModalOpen, setIsProjectModalOpen] = useState(false);
-  const [isChatOpen, setIsChatOpen] = useState(false);
-  const [isChatMaximized, setIsChatMaximized] = useState(false);
 
   // Only activate intro on desktop screens (>= 768px) and if not already viewed in session
   useEffect(() => {
@@ -50,22 +50,17 @@ function HomeContent() {
     openAdvisorChat(prompt || "", Boolean(prompt), true);
   };
 
-  const closeChat = () => {
-    setIsChatOpen(false);
-    setIsChatMaximized(false);
-  };
-
   return (
-    <main className="relative min-h-screen bg-[#040407] text-[#F3F4F6] overflow-x-hidden selection:bg-[#00E5FF]/30 selection:text-white">
-      {/* Ambient Living Canvas (Partículas, Líneas vivas, Destellos sutiles Apple-style) */}
+    <main className="relative min-h-screen bg-[#05070B] text-[#F3F4F6] overflow-x-clip selection:bg-[#00E5FF]/25 selection:text-white">
+      {/* Ambient Living Canvas (Subtle refined constellation backdrop) */}
       <AmbientLivingCanvas />
 
-      {/* 01 Particle Intro (Solo en escritorio, nunca se descarga ni ejecuta en celulares) */}
+      {/* 01 Particle Intro (Solo en escritorio, primera visita de sesión) */}
       {showIntro && (
         <ParticleIntro onComplete={() => setShowIntro(false)} />
       )}
 
-      {/* Floating Navbar */}
+      {/* Floating Architectural Navbar */}
       <Navbar onOpenProjectModal={openProjectModal} />
 
       {/* 02 Hero Section */}
@@ -73,6 +68,9 @@ function HomeContent() {
         onOpenProjectModal={openProjectModal}
         onOpenChatModal={openMaximizedChat}
       />
+
+      {/* 02.5 Signature Scroll-Choreographed Light -> Pixel-Matrix Dissolve -> Dark Standard */}
+      <InnocentiaAuditShowcase onOpenProjectModal={openProjectModal} />
 
       {/* 03 Filosofía & Qué es Innocentia */}
       <PhilosophySection />
@@ -83,7 +81,13 @@ function HomeContent() {
       {/* 05 Capacidades & Lo que somos capaces de construir */}
       <ServicesNeuralNetwork onOpenProjectModal={openProjectModal} />
 
-      {/* 06 Interactive Playground (Chatbot Interactivo Sofía & Iván) */}
+      {/* 05.5 Selector Interactivo: ¿Qué te gustaría transformar? (Conectado directo a Sofía & Iván) */}
+      <TransformGoalSelector
+        onOpenProjectModal={openProjectModal}
+        onStartAdvisorWithGoal={(prompt) => openMaximizedChat(prompt)}
+      />
+
+      {/* 06 Interactive Playground (Laboratorio Interactivo Sofía & Iván) */}
       <InteractivePlayground onOpenProjectModal={openProjectModal} />
 
       {/* 07 Sofía & Iván (AI Personas) */}
@@ -118,10 +122,13 @@ function HomeContent() {
       {/* 10 Tecnología & Stack */}
       <TechStackSection />
 
-      {/* 12 Comunidad & Ecosistema */}
+      {/* 11 Comunidad & Ecosistema */}
       <CommunitySection />
 
-      {/* Prompt CTA Final (Comencemos) */}
+      {/* 12 Editorial FAQ Accordion */}
+      <FAQSection />
+
+      {/* 13 Prompt CTA Final (Comencemos) */}
       <PromptCTASection onOpenProjectModal={openProjectModal} />
 
       {/* Footer */}
@@ -130,7 +137,7 @@ function HomeContent() {
       {/* Floating Realtime Telemetry HUD (Público: Solo mapa de nodos sin datos privados) */}
       <PublicTelemetryHUD />
 
-      {/* Ventana Flotante de Creación de Proyecto (Se abre como modal y se cierra al terminar) */}
+      {/* Ventana Flotante de Creación de Proyecto */}
       <ProjectCreationModal
         isOpen={isProjectModalOpen}
         onClose={closeProjectModal}
@@ -141,7 +148,7 @@ function HomeContent() {
 
 export default function Home() {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-[#040407]" />}>
+    <Suspense fallback={<div className="min-h-screen bg-[#05070B]" />}>
       <HomeContent />
     </Suspense>
   );
