@@ -8,9 +8,17 @@ import QRCode from "qrcode";
 import fs from "fs";
 import path from "path";
 import http from "http";
+import crypto from "crypto";
 import pino from "pino";
 import { getIntelligentHumanReply } from "../src/lib/conversationalAI.ts";
 import { routeAndGenerateMultiAgentReply } from "../src/lib/multiAgentRouter.ts";
+import {
+  fetchLiveEvents,
+  generateIvanEventReply,
+  getEventsCacheStatus,
+  isEventsInquiry,
+  isExplicitAgencySwitch,
+} from "./ivan-events-ai.mjs";
 
 const AUTH_DIR = path.resolve("./.whatsapp_auth");
 const QR_HTML_PATH = path.resolve("./public/whatsapp-qr.html");
@@ -75,6 +83,364 @@ let currentSock = null;
 let activeSocketId = 0;
 let reconnectTimer = null;
 let isShuttingDown = false;
+
+// =============================================================================
+// EXPERIENCE SAFELY EVENTS • IVÁN MODE (HORARIO 8:00 AM – 12:00 AM + COLA)
+// =============================================================================
+const EVENTS_API_BASE_URL = (
+  process.env.EVENTS_API_BASE_URL || "https://www.experiencesafely.com"
+).replace(/\/+$/, "");
+const EVENTS_TIMEZONE = process.env.EVENTS_TIMEZONE || process.env.BOT_TIMEZONE || "America/Merida";
+const EVENTS_START_HOUR = Math.min(23, Math.max(0, Number(process.env.EVENTS_START_HOUR ?? 8)));
+const EVENTS_END_HOUR = Math.min(24, Math.max(0, Number(process.env.EVENTS_END_HOUR ?? 24)));
+const EVENTS_HUMAN_PAUSE_MINUTES = Math.max(0, Number(process.env.EVENTS_HUMAN_PAUSE_MINUTES ?? 20));
+const EVENTS_QUEUE_PATH = path.join(AUTH_DIR, "events-scheduled-queue.json");
+const EVENT_SESSION_TTL_MS = 48 * 60 * 60 * 1000;
+
+const eventChatSessions = new Map(); // remoteJid -> lastEventInteractionMs
+const eventSessionHistories = new Map(); // remoteJid -> [{ sender, text }]
+const eventHumanPausedUntil = new Map(); // remoteJid -> timestampMs
+let eventsQueueInterval = null;
+let isProcessingEventsQueue = false;
+
+// Respuesta inicial programada para el mensaje recibido a las 3:34 AM antes de activar Iván Eventos
+// Ventana segura de 45 min (8:00–8:45 AM Mérida del 22 dic 2026) para evitar reenvíos si Render reinicia después
+const INITIAL_SCHEDULED_EVENT_REPLIES = [
+  {
+    id: "sched-cinemabeat-9995471800-20261222",
+    phone: "5219995471800",
+    jid: "5219995471800@s.whatsapp.net",
+    incomingMessage:
+      "Hola, quiero solicitar una invitación y reservar para CinemaBeat el 26 de diciembre.",
+    hasImage: false,
+    hasDocument: false,
+    source: "manual",
+    queuedAt: "2026-12-22T10:15:00.000Z",
+    sendAfter: "2026-12-22T14:00:00.000Z", // 08:00 AM Mérida
+    expiresAt: "2026-12-22T14:45:00.000Z", // 08:45 AM Mérida
+    status: "pending",
+    sentAt: null,
+    lastError: null,
+  },
+];
+
+function getEventsLocalClock(date = new Date()) {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: EVENTS_TIMEZONE,
+    hour12: false,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+  }).formatToParts(date);
+  const map = {};
+  for (const p of parts) {
+    if (p.type !== "literal") map[p.type] = Number(p.value);
+  }
+  const hour = map.hour === 24 ? 0 : map.hour;
+  return {
+    hour,
+    minute: map.minute,
+    formatted: `${String(hour).padStart(2, "0")}:${String(map.minute).padStart(2, "0")}`,
+  };
+}
+
+function isWithinEventsActiveHours(date = new Date()) {
+  if (EVENTS_START_HOUR === EVENTS_END_HOUR) return true;
+  const { hour } = getEventsLocalClock(date);
+  if (EVENTS_START_HOUR < EVENTS_END_HOUR) {
+    return hour >= EVENTS_START_HOUR && hour < EVENTS_END_HOUR;
+  }
+  return hour >= EVENTS_START_HOUR || hour < EVENTS_END_HOUR;
+}
+
+function getNextEventsWindowStart(now = new Date()) {
+  const probe = new Date(now.getTime());
+  probe.setSeconds(0, 0);
+  for (let i = 1; i <= 1445; i++) {
+    const candidate = new Date(probe.getTime() + i * 60_000);
+    const clk = getEventsLocalClock(candidate);
+    if (clk.hour === EVENTS_START_HOUR && clk.minute === 0) return candidate;
+  }
+  return new Date(now.getTime() + 60_000);
+}
+
+function formatEventsHourLabel(h) {
+  if (h === 0 || h === 24) return "12:00 AM";
+  if (h === 12) return "12:00 PM";
+  return h > 12 ? `${h - 12}:00 PM` : `${h}:00 AM`;
+}
+
+function formatEventsLocalDateTime(iso) {
+  if (!iso) return "—";
+  try {
+    return new Date(iso).toLocaleString("es-MX", {
+      timeZone: EVENTS_TIMEZONE,
+      day: "2-digit",
+      month: "short",
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: true,
+    });
+  } catch {
+    return iso;
+  }
+}
+
+function normalizeWaPhoneDigits(raw) {
+  return String(raw || "")
+    .replace(/@s\.whatsapp\.net|@lid|@c\.us/gi, "")
+    .replace(/\D/g, "");
+}
+
+function loadEventsQueue() {
+  let list = [];
+  try {
+    if (fs.existsSync(EVENTS_QUEUE_PATH)) {
+      const parsed = JSON.parse(fs.readFileSync(EVENTS_QUEUE_PATH, "utf8"));
+      if (Array.isArray(parsed)) list = parsed;
+    }
+  } catch {
+    list = [];
+  }
+
+  const nowMs = Date.now();
+  let changed = false;
+  for (const seed of INITIAL_SCHEDULED_EVENT_REPLIES) {
+    const exists = list.some((i) => i.id === seed.id);
+    if (!exists && (!seed.expiresAt || nowMs < Date.parse(seed.expiresAt))) {
+      list.push({ ...seed });
+      changed = true;
+    }
+  }
+  if (changed) saveEventsQueue(list);
+  return list;
+}
+
+function saveEventsQueue(list) {
+  try {
+    fs.writeFileSync(EVENTS_QUEUE_PATH, JSON.stringify(list, null, 2), "utf8");
+  } catch (err) {
+    console.error("Error guardando events-scheduled-queue.json:", err.message);
+  }
+}
+
+let eventsScheduledQueue = loadEventsQueue();
+
+function enqueueEventReply({ jid, phone, incomingMessage, hasImage = false, hasDocument = false, sendAfter, source = "quiet-hours" }) {
+  const digits = normalizeWaPhoneDigits(phone || jid);
+  const targetJid =
+    jid ||
+    (digits.length === 10
+      ? `521${digits}@s.whatsapp.net`
+      : digits.length === 12 && digits.startsWith("52")
+      ? `521${digits.slice(2)}@s.whatsapp.net`
+      : `${digits}@s.whatsapp.net`);
+  if (!targetJid) return null;
+
+  const targetSendAfter = sendAfter || getNextEventsWindowStart().toISOString();
+  const existing = eventsScheduledQueue.find(
+    (item) =>
+      item.status === "pending" &&
+      (item.jid === targetJid || (digits && item.phone.slice(-10) === digits.slice(-10)))
+  );
+  if (existing) {
+    if (incomingMessage && !existing.incomingMessage.includes(incomingMessage)) {
+      existing.incomingMessage = `${existing.incomingMessage}\n${incomingMessage}`.trim();
+    }
+    existing.hasImage = existing.hasImage || hasImage;
+    existing.hasDocument = existing.hasDocument || hasDocument;
+    saveEventsQueue(eventsScheduledQueue);
+    return existing;
+  }
+
+  const entry = {
+    id: `evq-${crypto.randomUUID().slice(0, 8)}`,
+    phone: digits,
+    jid: targetJid,
+    incomingMessage: String(incomingMessage || "").trim(),
+    hasImage: Boolean(hasImage),
+    hasDocument: Boolean(hasDocument),
+    source,
+    queuedAt: new Date().toISOString(),
+    sendAfter: targetSendAfter,
+    status: "pending",
+    sentAt: null,
+    lastError: null,
+  };
+  eventsScheduledQueue.push(entry);
+  if (eventsScheduledQueue.length > 150) eventsScheduledQueue = eventsScheduledQueue.slice(-150);
+  saveEventsQueue(eventsScheduledQueue);
+  return entry;
+}
+
+function formatIvanEventWhatsAppText(reply) {
+  const eventBadge = reply.eventTitle ? `\n🎬 _${reply.eventTitle}_` : "";
+  const header = `⚡ *IVÁN • EXPERIENCE SAFELY EVENTS*${eventBadge}\n──────────`;
+  const body = (reply.text || [])
+    .map((p) => {
+      let clean = String(p || "").trim();
+      clean = clean.replace(/\[([^\]]+)\]\((https?:\/\/[^)]+)\)/gi, "*$1* 👉 $2");
+      clean = clean.replace(
+        /\[([^\]]+)\]\(\/([^)]*)\)/gi,
+        (_, text, relPath) => `*${text}* 👉 ${EVENTS_API_BASE_URL}/${relPath}`
+      );
+      clean = clean.replace(/\*\*([^*]+)\*\*/g, "*$1*");
+      return clean;
+    })
+    .filter(Boolean)
+    .join("\n\n");
+  return `${header}\n\n${body}`;
+}
+
+async function resolveVerifiedEventJid(sock, rawJidOrPhone) {
+  const str = String(rawJidOrPhone || "").trim();
+  if (str.endsWith("@lid")) return str;
+  const digits = normalizeWaPhoneDigits(str);
+  if (!digits) return str;
+
+  const candidates = [];
+  if (digits.length === 13 && digits.startsWith("521")) {
+    candidates.push(digits, `52${digits.slice(3)}`);
+  } else if (digits.length === 12 && digits.startsWith("52")) {
+    candidates.push(`521${digits.slice(2)}`, digits);
+  } else if (digits.length === 10) {
+    candidates.push(`521${digits}`, `52${digits}`);
+  } else {
+    candidates.push(digits);
+  }
+
+  for (const cand of candidates) {
+    try {
+      const lookup = await sock.onWhatsApp(cand);
+      const found = Array.isArray(lookup) ? lookup.find((r) => r?.exists && r?.jid) : null;
+      if (found?.jid) return found.jid;
+    } catch {
+      // try next
+    }
+  }
+  return str.includes("@") ? str : `${candidates[0]}@s.whatsapp.net`;
+}
+
+async function sendIvanEventsReply(sock, remoteJid, { message, hasImage = false, hasDocument = false, isSelfChat = false }) {
+  if (!eventSessionHistories.has(remoteJid)) {
+    eventSessionHistories.set(remoteJid, []);
+  }
+  const history = eventSessionHistories.get(remoteJid);
+
+  try {
+    await sock.sendPresenceUpdate("composing", remoteJid);
+  } catch {}
+  await new Promise((res) => setTimeout(res, 750));
+
+  const reply = await generateIvanEventReply(
+    { message, history, hasImage, hasDocument },
+    {
+      geminiApiKey,
+      groqApiKey,
+      apiBase: EVENTS_API_BASE_URL,
+      onLog: addLog,
+    }
+  );
+
+  const responseText = formatIvanEventWhatsAppText(reply);
+  let sentOk = false;
+  let lastErr = null;
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    try {
+      const activeSock = currentSock || sock;
+      await activeSock.sendMessage(remoteJid, { text: responseText });
+      sentOk = true;
+      break;
+    } catch (sendErr) {
+      lastErr = sendErr;
+      addLog(`⚠️ Intento ${attempt} envío Eventos falló (${sendErr.message}). Reintentando...`);
+      await new Promise((res) => setTimeout(res, 2000));
+    }
+  }
+
+  if (sentOk) {
+    eventChatSessions.set(remoteJid, Date.now());
+    addLog(
+      `🎬 Respuesta IVÁN EVENTOS enviada a [${remoteJid}] (${reply.provider}/${reply.model}): ${reply.text[0]?.slice(0, 65)}...`
+    );
+    history.push({ sender: "user", text: message });
+    history.push({ sender: "ivan", text: responseText });
+    if (history.length > 10) eventSessionHistories.set(remoteJid, history.slice(-10));
+    if (reply.requestHuman && EVENTS_HUMAN_PAUSE_MINUTES > 0 && !isSelfChat) {
+      eventHumanPausedUntil.set(remoteJid, Date.now() + EVENTS_HUMAN_PAUSE_MINUTES * 60 * 1000);
+      addLog(`👤 Invitado pidió concierge humano en [${remoteJid}]. Iván Eventos pausado ${EVENTS_HUMAN_PAUSE_MINUTES} min.`);
+    }
+  }
+
+  try {
+    await sock.sendPresenceUpdate("available", remoteJid);
+  } catch {}
+
+  return { sentOk, reply, lastErr };
+}
+
+async function processEventsScheduledQueue() {
+  if (isProcessingEventsQueue || isShuttingDown) return;
+  if (!isWhatsAppConnected || !currentSock) return;
+  if (!isWithinEventsActiveHours()) return;
+
+  const nowMs = Date.now();
+  let modified = false;
+  for (const item of eventsScheduledQueue) {
+    if (item.status === "pending" && item.expiresAt && nowMs > Date.parse(item.expiresAt)) {
+      item.status = "expired";
+      modified = true;
+    }
+  }
+  if (modified) saveEventsQueue(eventsScheduledQueue);
+
+  const due = eventsScheduledQueue.filter(
+    (item) => item.status === "pending" && nowMs >= Date.parse(item.sendAfter || 0)
+  );
+  if (due.length === 0) return;
+
+  isProcessingEventsQueue = true;
+  try {
+    for (const item of due) {
+      if (!isWhatsAppConnected || !currentSock || !isWithinEventsActiveHours()) break;
+      const resolvedJid =
+        item.source === "manual"
+          ? await resolveVerifiedEventJid(currentSock, item.phone || item.jid)
+          : item.jid;
+
+      const pausedUntil =
+        eventHumanPausedUntil.get(resolvedJid) || eventHumanPausedUntil.get(item.jid) || 0;
+      if (pausedUntil > Date.now()) {
+        item.status = "skipped_human";
+        saveEventsQueue(eventsScheduledQueue);
+        continue;
+      }
+
+      addLog(`⏰ Despachando respuesta programada de Eventos [${item.id}] a [${resolvedJid}]...`);
+      const { sentOk, lastErr } = await sendIvanEventsReply(currentSock, resolvedJid, {
+        message: item.incomingMessage,
+        hasImage: item.hasImage,
+        hasDocument: item.hasDocument,
+      });
+
+      if (sentOk) {
+        item.jid = resolvedJid;
+        item.status = "sent";
+        item.sentAt = new Date().toISOString();
+        item.lastError = null;
+      } else {
+        item.lastError = lastErr?.message || "Error al enviar";
+      }
+      saveEventsQueue(eventsScheduledQueue);
+      await new Promise((res) => setTimeout(res, 2000));
+    }
+  } finally {
+    isProcessingEventsQueue = false;
+  }
+}
 
 const systemInstruction = `Eres el asesor comercial humano por WhatsApp de Innocentia Tech (agencia de páginas web, diseño de logos/marcas y sistemas para negocios).
 Representas a dos especialistas reales, pero SIEMPRE hablas de forma súper corta, directa y sin tecnicismos:
@@ -369,8 +735,10 @@ async function startWhatsAppBot() {
   const mySocketId = ++activeSocketId;
 
   console.log("==========================================================");
-  console.log(`🚀 INICIANDO BOT DE WHATSAPP INNOCENTIA TECH (SOCKET #${mySocketId})`);
+  console.log(`🚀 INICIANDO BOT DE WHATSAPP INNOCENTIA TECH + IVÁN EVENTOS (SOCKET #${mySocketId})`);
   console.log("==========================================================");
+
+  await fetchLiveEvents({ force: true, apiBase: EVENTS_API_BASE_URL, onLog: addLog });
 
   const { state, saveCreds } = await useMultiFileAuthState(AUTH_DIR);
   const { version } = await fetchLatestBaileysVersion();
@@ -434,13 +802,20 @@ async function startWhatsAppBot() {
       isWhatsAppConnected = true;
       latestQrDataUrl = "";
       lastConnectedAt = new Date().toISOString();
-      addLog("🎉 ¡WHATSAPP CONECTADO CON ÉXITO! Bot de Sofía e Iván activo 24/7.");
+      const pendingEv = eventsScheduledQueue.filter((i) => i.status === "pending").length;
+      addLog(
+        `🎉 ¡WHATSAPP CONECTADO CON ÉXITO! Sofía e Iván + Iván Eventos (${formatEventsHourLabel(
+          EVENTS_START_HOUR
+        )}–${formatEventsHourLabel(EVENTS_END_HOUR)}). Cola Eventos: ${pendingEv}.`
+      );
+      processEventsScheduledQueue();
     }
   });
 
   // Handle incoming messages
   sock.ev.on("messages.upsert", async ({ messages, type }) => {
     if (mySocketId !== activeSocketId || isShuttingDown) return;
+    if (type && type !== "notify") return;
     try {
       for (const msg of messages) {
         const remoteJid = msg.key.remoteJid;
@@ -510,6 +885,33 @@ async function startWhatsAppBot() {
 
         // Ignore messages sent by me to OTHER clients, but allow self-chat and all incoming messages from clients
         if (msg.key.fromMe && !isSelfChat) {
+          const cmd = cleanText.toLowerCase();
+          if (cmd === "/bot" || cmd === "/activar") {
+            eventHumanPausedUntil.delete(remoteJid);
+            addLog(`▶️ Iván Eventos reactivado manualmente para [${remoteJid}].`);
+          } else if (cmd === "/pausa" || cmd === "/pausar") {
+            eventHumanPausedUntil.set(remoteJid, Date.now() + 60 * 60 * 1000);
+            addLog(`⏸️ Iván Eventos pausado 60 min para [${remoteJid}].`);
+          } else {
+            // Cancel any pending scheduled event reply since human already replied
+            const digits10 = normalizeWaPhoneDigits(remoteJid).slice(-10);
+            let canceledAny = false;
+            for (const q of eventsScheduledQueue) {
+              if (
+                q.status === "pending" &&
+                (q.jid === remoteJid || (digits10 && q.phone.slice(-10) === digits10))
+              ) {
+                q.status = "skipped_human";
+                canceledAny = true;
+              }
+            }
+            if (canceledAny) saveEventsQueue(eventsScheduledQueue);
+
+            if (eventChatSessions.has(remoteJid) && EVENTS_HUMAN_PAUSE_MINUTES > 0) {
+              eventHumanPausedUntil.set(remoteJid, Date.now() + EVENTS_HUMAN_PAUSE_MINUTES * 60 * 1000);
+              addLog(`👤 Respuesta humana en evento [${remoteJid}]. Iván Eventos pausado ${EVENTS_HUMAN_PAUSE_MINUTES} min.`);
+            }
+          }
           addLog(`ℹ️ Mensaje enviado por el usuario a [${remoteJid}]: "${cleanText}"`);
           continue;
         }
@@ -523,6 +925,55 @@ async function startWhatsAppBot() {
         }
 
         addLog(`📩 Mensaje recibido de [${remoteJid}] (fromMe=${msg.key.fromMe}): "${cleanText}"`);
+
+        // ---------------------------------------------------------------------
+        // ROUTE CHECK: EXPERIENCE SAFELY EVENTS (IVÁN CONCIERGE) vs INNOCENTIA
+        // ---------------------------------------------------------------------
+        const lastEventAt = eventChatSessions.get(remoteJid) || 0;
+        const inActiveEventSession =
+          lastEventAt > 0 && Date.now() - lastEventAt < EVENT_SESSION_TTL_MS;
+        const liveEvents = await fetchLiveEvents({ apiBase: EVENTS_API_BASE_URL, onLog: addLog });
+        const explicitAgency = isExplicitAgencySwitch(cleanText);
+        const matchesEventTrigger = isEventsInquiry(cleanText, liveEvents);
+
+        if (explicitAgency && inActiveEventSession) {
+          eventChatSessions.delete(remoteJid);
+        } else if (matchesEventTrigger || inActiveEventSession) {
+          eventChatSessions.set(remoteJid, Date.now());
+
+          const pausedUntil = eventHumanPausedUntil.get(remoteJid) || 0;
+          if (!isSelfChat && pausedUntil > Date.now()) {
+            addLog(`⏸️ Chat de evento [${remoteJid}] en atención humana. Bot pausado.`);
+            continue;
+          }
+
+          // Respect 8:00 AM – 12:00 AM schedule for real event guests (self-chat stays instant for testing)
+          if (!isSelfChat && !isWithinEventsActiveHours()) {
+            const nextSend = getNextEventsWindowStart();
+            const queued = enqueueEventReply({
+              jid: remoteJid,
+              incomingMessage: cleanText,
+              hasImage,
+              hasDocument,
+              sendAfter: nextSend.toISOString(),
+              source: "quiet-hours",
+            });
+            addLog(
+              `🌙 Evento fuera de horario (${getEventsLocalClock().formatted} ${EVENTS_TIMEZONE}). Encolado [${queued?.id}] para ${formatEventsLocalDateTime(
+                nextSend.toISOString()
+              )}.`
+            );
+            continue;
+          }
+
+          await sendIvanEventsReply(sock, remoteJid, {
+            message: cleanText,
+            hasImage,
+            hasDocument,
+            isSelfChat,
+          });
+          continue;
+        }
 
         // Get user session history
         if (!sessionHistories.has(remoteJid)) {
@@ -619,18 +1070,54 @@ let latestQrDataUrl = "";
 
 // Simple HTTP server for Render/Railway health checks, visual QR, and live logs
 const PORT = process.env.PORT || 3000;
-const server = http.createServer((req, res) => {
-  if (req.url === "/logs") {
+const server = http.createServer(async (req, res) => {
+  const urlPath = (req.url || "/").split("?")[0];
+
+  if (urlPath === "/api/events-queue" && req.method === "GET") {
+    res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
+    res.end(
+      JSON.stringify(
+        {
+          schedule: {
+            timezone: EVENTS_TIMEZONE,
+            startHour: EVENTS_START_HOUR,
+            endHour: EVENTS_END_HOUR,
+            withinActiveHours: isWithinEventsActiveHours(),
+            localTime: getEventsLocalClock().formatted,
+            nextWindowStart: getNextEventsWindowStart().toISOString(),
+          },
+          eventsCache: getEventsCacheStatus(),
+          queue: eventsScheduledQueue,
+        },
+        null,
+        2
+      )
+    );
+    return;
+  }
+
+  if (urlPath === "/refresh-events") {
+    const evts = await fetchLiveEvents({ force: true, apiBase: EVENTS_API_BASE_URL, onLog: addLog });
+    res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
+    res.end(JSON.stringify({ refreshed: true, count: evts.length, slugs: evts.map((e) => e.slug) }));
+    return;
+  }
+
+  if (urlPath === "/logs") {
+    const evCache = getEventsCacheStatus();
+    const evActive = isWithinEventsActiveHours();
+    const evClock = getEventsLocalClock();
+    const evPending = eventsScheduledQueue.filter((i) => i.status === "pending");
     res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
     res.end(`<!DOCTYPE html>
 <html>
 <head>
   <meta charset="utf-8">
   <meta http-equiv="refresh" content="4">
-  <title>Live Logs - Innocentia WhatsApp Bot</title>
+  <title>Live Logs - Innocentia + Iván Events WhatsApp Bot</title>
   <style>
     body { background: #07070D; color: #00D1FF; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", monospace; padding: 25px; margin: 0; }
-    .card { background: #11111E; border: 1px solid rgba(255,255,255,0.1); border-radius: 16px; padding: 20px; max-width: 900px; margin: 0 auto; box-shadow: 0 0 30px rgba(0,0,0,0.5); }
+    .card { background: #11111E; border: 1px solid rgba(255,255,255,0.1); border-radius: 16px; padding: 20px; max-width: 900px; margin: 0 auto 16px; box-shadow: 0 0 30px rgba(0,0,0,0.5); }
     h2 { color: #fff; margin-top: 0; font-size: 18px; }
     .status-badge { display: inline-block; padding: 4px 12px; border-radius: 20px; font-weight: bold; font-size: 12px; margin-bottom: 10px; margin-right: 8px; }
     .connected { background: rgba(0, 255, 128, 0.15); color: #00FF80; border: 1px solid #00FF80; }
@@ -645,14 +1132,16 @@ const server = http.createServer((req, res) => {
 </head>
 <body>
   <div class="card">
-    <h2>🚀 Innocentia Tech • WhatsApp Live Monitor (Multi-Agente)</h2>
+    <h2>🚀 Innocentia Tech + 🎬 Iván Eventos • WhatsApp Live Monitor</h2>
     <div class="status-badge ${isWhatsAppConnected ? "connected" : "waiting"}">
       ${isWhatsAppConnected ? "🟢 CONECTADO A WHATSAPP (24/7 ACTIVO)" : "🟡 ESPERANDO CONEXIÓN"}
     </div>
     <div class="engine-row">
-      <span class="engine-pill ${openaiApiKey ? "engine-ok" : "engine-warn"}">🎨 Sofía (Diseño/Marca): ${openaiApiKey ? "OpenAI ChatGPT ✅" : "Respaldo Groq (agrega OPENAI_API_KEY)"}</span>
-      <span class="engine-pill ${geminiApiKey ? "engine-ok" : "engine-warn"}">⚙️ Iván (Sistemas/Segmentación): ${geminiApiKey ? "Google Gemini ✅" : "Respaldo Groq (agrega GEMINI_API_KEY)"}</span>
+      <span class="engine-pill ${openaiApiKey ? "engine-ok" : "engine-warn"}">🎨 Sofía (Diseño/Marca): ${openaiApiKey ? "OpenAI ChatGPT ✅" : "Respaldo Groq"}</span>
+      <span class="engine-pill ${geminiApiKey ? "engine-ok" : "engine-warn"}">⚙️ Iván (Sistemas/Eventos): ${geminiApiKey ? "Google Gemini ✅" : "Respaldo Groq"}</span>
       <span class="engine-pill ${supabaseUrl && supabaseAnonKey ? "engine-ok" : "engine-warn"}">🗄️ Proyectos Supabase: ${supabaseUrl && supabaseAnonKey ? "Conectado ✅" : "Solo registro local"}</span>
+      <span class="engine-pill ${evCache.source === "live_api" ? "engine-ok" : "engine-warn"}">🎬 Experience Safely Events: ${evCache.slugs.join(", ") || "—"} (${evActive ? `☀️ Activo ${evClock.formatted}` : `🌙 Nocturno ${evClock.formatted} · Abre 8:00 AM`})</span>
+      <span class="engine-pill ${evPending.length > 0 ? "engine-warn" : "engine-ok"}">⏰ Cola Eventos: ${evPending.length} pendiente(s)</span>
     </div>
     <div class="terminal">
       ${logBuffer.map((l) => `<div class="log-line">${l}</div>`).join("") || "<div>Iniciando logs...</div>"}
@@ -688,7 +1177,7 @@ const server = http.createServer((req, res) => {
     }
   }
 
-  if (req.url === "/api/status") {
+  if (urlPath === "/api/status") {
     res.writeHead(200, { "Content-Type": "application/json" });
     res.end(
       JSON.stringify({
@@ -699,6 +1188,14 @@ const server = http.createServer((req, res) => {
           sofia: openaiApiKey ? "openai-chatgpt" : "groq-failover",
           ivan: geminiApiKey ? "google-gemini" : "groq-failover",
           supabaseProjects: Boolean(supabaseUrl && supabaseAnonKey),
+          experienceSafelyEvents: getEventsCacheStatus(),
+        },
+        eventsSchedule: {
+          timezone: EVENTS_TIMEZONE,
+          startHour: EVENTS_START_HOUR,
+          endHour: EVENTS_END_HOUR,
+          withinActiveHours: isWithinEventsActiveHours(),
+          pendingQueueCount: eventsScheduledQueue.filter((i) => i.status === "pending").length,
         },
       })
     );
@@ -843,6 +1340,7 @@ process.on("unhandledRejection", (reason) => {
 function gracefulShutdown(signal) {
   console.log(`🛑 Recibido ${signal}. Cerrando socket anterior limpiamente sin reconectar...`);
   isShuttingDown = true;
+  if (eventsQueueInterval) clearInterval(eventsQueueInterval);
   cleanupCurrentSocket();
   server.close(() => {
     process.exit(0);
@@ -856,5 +1354,9 @@ process.on("SIGINT", () => gracefulShutdown("SIGINT"));
 server.listen(PORT, "0.0.0.0", () => {
   console.log(`🌐 Servidor HTTP activo en 0.0.0.0:${PORT} (listo para Render/Railway)`);
 });
+
+eventsQueueInterval = setInterval(() => {
+  processEventsScheduledQueue().catch((err) => addLog(`⚠️ Error en cola Eventos: ${err.message}`));
+}, 20_000);
 
 startWhatsAppBot();
