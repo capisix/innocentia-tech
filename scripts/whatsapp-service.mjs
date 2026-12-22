@@ -5,6 +5,7 @@ import makeWASocket, {
 } from "@whiskeysockets/baileys";
 import qrcodeTerminal from "qrcode-terminal";
 import QRCode from "qrcode";
+import nodemailer from "nodemailer";
 import fs from "fs";
 import path from "path";
 import http from "http";
@@ -1517,7 +1518,7 @@ const server = http.createServer(async (req, res) => {
         }
       };
 
-      // 2. AUTOMATIC EMAIL DELIVERY (RESEND HTML TICKET WITH QR CODE)
+      // 2. AUTOMATIC EMAIL DELIVERY (GMAIL SMTP PRIMARY WITH INLINE QR PNG, RESEND FALLBACK)
       const sendEmailTask = async () => {
         if (channels.email === false) return;
         result.email.attempted = true;
@@ -1526,14 +1527,16 @@ const server = http.createServer(async (req, res) => {
           result.email.error = "El invitado no tiene un correo electrónico válido.";
           return;
         }
+        const gmailUser = String(process.env.GMAIL_USER || "").trim();
+        const gmailPass = String(process.env.GMAIL_APP_PASSWORD || "").replace(/\s+/g, "").trim();
         const resendKey = process.env.RESEND_API_KEY || "";
-        if (!resendKey) {
-          result.email.error = "RESEND_API_KEY no configurada en el servidor.";
+
+        if (!gmailUser && !resendKey) {
+          result.email.error = "Configura GMAIL_USER + GMAIL_APP_PASSWORD o RESEND_API_KEY en el servidor.";
           return;
         }
+
         try {
-          const fromEmail =
-            process.env.TICKET_FROM_EMAIL || "Experience Safely Events <eventos@innocentia.tech>";
           const flyerRaw = String(evt.ticketBannerUrl || evt.flyerUrl || "").trim();
           const bannerUrl = !flyerRaw
             ? `${origin}/og-image.jpg`
@@ -1542,9 +1545,12 @@ const server = http.createServer(async (req, res) => {
             : /^https?:\/\//i.test(flyerRaw)
             ? flyerRaw
             : `${origin}${flyerRaw.startsWith("/") ? flyerRaw : `/${flyerRaw}`}`;
-          const qrImgUrl = `https://api.qrserver.com/v1/create-qr-code/?size=240x240&margin=10&data=${encodeURIComponent(
-            passUrl
-          )}`;
+          const useGmailSmtp = Boolean(gmailUser && gmailPass);
+          const qrImgSrc = useGmailSmtp
+            ? "cid:ticket-qr@experiencesafely.com"
+            : `https://api.qrserver.com/v1/create-qr-code/?size=240x240&margin=10&data=${encodeURIComponent(
+                passUrl
+              )}`;
           const paymentBadge = isCourtesy
             ? "CORTESÍA CONFIRMADA"
             : isPaid
@@ -1584,7 +1590,7 @@ const server = http.createServer(async (req, res) => {
         <tr><td style="padding:5px 0;color:#b8aa98;">Código de pase:</td><td style="padding:5px 0;text-align:right;font-family:monospace;font-size:15px;font-weight:700;color:#4ff0e3;">${esc(passCode)}</td></tr>
       </table>
       <div style="text-align:center;background:#ffffff;border-radius:14px;padding:18px;margin-bottom:20px;">
-        <img src="${esc(qrImgUrl)}" alt="QR Pase ${esc(passCode)}" width="210" height="210" style="display:block;margin:0 auto 8px;" />
+        <img src="${esc(qrImgSrc)}" alt="QR Pase ${esc(passCode)}" width="210" height="210" style="display:block;margin:0 auto 8px;" />
         <div style="font-family:monospace;font-size:16px;font-weight:700;color:#0b1322;letter-spacing:2px;">${esc(passCode)}</div>
         <div style="font-size:11px;color:#555;margin-top:4px;">Presenta este código QR en el acceso de ${esc(evt.venueName || "")}</div>
       </div>
@@ -1602,6 +1608,40 @@ const server = http.createServer(async (req, res) => {
 </body>
 </html>`;
 
+          if (useGmailSmtp) {
+            const qrPngBuffer = await QRCode.toBuffer(passUrl, {
+              width: 480,
+              margin: 2,
+              color: { dark: "#0a0d14", light: "#ffffff" },
+            });
+            const transporter = nodemailer.createTransport({
+              service: "gmail",
+              auth: {
+                user: gmailUser,
+                pass: gmailPass,
+              },
+            });
+            const info = await transporter.sendMail({
+              from: `Experience Safely Events <${gmailUser}>`,
+              to: recipient,
+              subject,
+              html,
+              attachments: [
+                {
+                  filename: `pase-qr-${passCode}.png`,
+                  content: qrPngBuffer,
+                  cid: "ticket-qr@experiencesafely.com",
+                },
+              ],
+            });
+            result.email.sent = true;
+            result.email.id = info?.messageId || "gmail-smtp";
+            addLog(`📧 Boleto QR enviado AUTOMÁTICAMENTE por Gmail (${gmailUser}) a [${recipient}] (${passCode})`);
+            return;
+          }
+
+          const fromEmail =
+            process.env.TICKET_FROM_EMAIL || "Experience Safely Events <eventos@innocentia.tech>";
           const resendRes = await fetch("https://api.resend.com/emails", {
             method: "POST",
             headers: {
@@ -1622,7 +1662,7 @@ const server = http.createServer(async (req, res) => {
           } else {
             result.email.sent = true;
             result.email.id = resendData?.id || "";
-            addLog(`📧 Boleto QR enviado AUTOMÁTICAMENTE por Correo a [${recipient}] (${passCode})`);
+            addLog(`📧 Boleto QR enviado AUTOMÁTICAMENTE por Resend a [${recipient}] (${passCode})`);
           }
         } catch (mailErr) {
           result.email.error = mailErr?.message || String(mailErr);
