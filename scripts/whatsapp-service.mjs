@@ -1367,6 +1367,280 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
+  if (urlPath === "/api/events-deliver-ticket" && req.method === "OPTIONS") {
+    res.writeHead(204, {
+      "Access-Control-Allow-Origin": "*",
+      "Access-Control-Allow-Methods": "POST, OPTIONS",
+      "Access-Control-Allow-Headers": "Content-Type, x-bot-key, x-organizer-key",
+    });
+    res.end();
+    return;
+  }
+
+  if (urlPath === "/api/events-deliver-ticket" && req.method === "POST") {
+    const corsHeaders = {
+      "Content-Type": "application/json; charset=utf-8",
+      "Access-Control-Allow-Origin": "*",
+    };
+    const expectedKey = process.env.BOT_ADMIN_KEY || process.env.EVENTS_ORGANIZER_KEY || "nohayimposible2026";
+    const providedKey = req.headers["x-bot-key"] || req.headers["x-organizer-key"] || "";
+    if (providedKey !== expectedKey) {
+      res.writeHead(401, corsHeaders);
+      res.end(JSON.stringify({ ok: false, error: "No autorizado" }));
+      return;
+    }
+
+    let rawBody = "";
+    for await (const chunk of req) {
+      rawBody += chunk;
+      if (rawBody.length > 200_000) break;
+    }
+
+    try {
+      const payload = JSON.parse(rawBody || "{}");
+      const evt = payload.event || {};
+      const reg = payload.registration || {};
+      const origin = String(payload.origin || EVENTS_API_BASE_URL || "https://www.experiencesafely.com").replace(/\/+$/, "");
+      const channels = payload.channels || { whatsapp: true, email: true };
+
+      const passCode = String(reg.passCode || reg.id || "").toUpperCase();
+      const passUrl = `${origin}/eventos/${encodeURIComponent(evt.slug || "cinemabeat")}/pase/${encodeURIComponent(
+        reg.passCode || reg.id || ""
+      )}`;
+      const guestFirstName = String(reg.fullName || "Invitado").trim().split(/\s+/)[0];
+      const guestsCount = Number(reg.guestsCount || 1);
+      const totalAmount = Number(reg.totalAmount || 0);
+      const isPaid = reg.paymentStatus === "paid";
+      const isCourtesy = reg.paymentStatus === "courtesy" || totalAmount === 0;
+
+      const esc = (s) =>
+        String(s || "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+
+      let dateNice = String(evt.eventDate || "");
+      try {
+        const [y, m, d] = dateNice.split("-").map(Number);
+        if (y && m && d) {
+          dateNice = new Date(Date.UTC(y, m - 1, d, 18, 0, 0)).toLocaleDateString("es-MX", {
+            weekday: "long",
+            day: "numeric",
+            month: "long",
+            year: "numeric",
+            timeZone: EVENTS_TIMEZONE,
+          });
+        }
+      } catch {
+        // keep raw
+      }
+
+      const result = {
+        ok: true,
+        passCode,
+        passUrl,
+        whatsapp: { attempted: false, sent: false, jid: null, error: null },
+        email: { attempted: false, sent: false, id: null, error: null },
+      };
+
+      // 1. AUTOMATIC WHATSAPP DELIVERY (REAL QR IMAGE + VERIFIED TICKET CAPTION)
+      const sendWaTask = async () => {
+        if (channels.whatsapp === false) return;
+        result.whatsapp.attempted = true;
+        const phone = String(reg.phone || "").trim();
+        if (!phone) {
+          result.whatsapp.error = "El invitado no tiene número de WhatsApp registrado.";
+          return;
+        }
+        if (!isWhatsAppConnected || !currentSock) {
+          result.whatsapp.error = "WhatsApp Bot no está conectado en este momento.";
+          return;
+        }
+        try {
+          const resolvedJid = await resolveVerifiedEventJid(currentSock, phone);
+          result.whatsapp.jid = resolvedJid;
+
+          const paymentLine = isCourtesy
+            ? "• *Estatus:* Cortesía / Lista confirmada ✓"
+            : isPaid
+            ? `• *Estatus de pago:* PAGADO Y VERIFICADO ✓ ($${totalAmount.toLocaleString("es-MX")} MXN)`
+            : `• *Total:* $${totalAmount.toLocaleString("es-MX")} MXN`;
+
+          const caption = [
+            `⚡ *BOLETO QR CONFIRMADO — ${evt.title || "Experience Safely Events"}*`,
+            `──────────`,
+            `¡Hola *${guestFirstName}*! ${
+              isPaid
+                ? "Tu pago ha sido *VERIFICADO* ✓. Aquí tienes tu Pase QR oficial:"
+                : "Tu acceso ha sido *APROBADO* ✓. Aquí tienes tu Pase QR oficial:"
+            }`,
+            ``,
+            `• *Invitado:* ${reg.fullName || ""}`,
+            `• *Fecha:* ${dateNice}${evt.startTime ? ` · ${evt.startTime}` : ""}`,
+            `• *Lugar:* ${evt.venueName || ""}${evt.venueAddress ? ` (${evt.venueAddress})` : ""}`,
+            `• *Acceso:* ${reg.tierName || ""} (${guestsCount} ${guestsCount === 1 ? "persona" : "personas"})`,
+            reg.tableLabel ? `• *Mesa asignada:* ${reg.tableLabel}` : "",
+            reg.tablePackage ? `• *Paquete botellas:* ${reg.tablePackage}` : "",
+            paymentLine,
+            `• *Código QR:* *${passCode}*`,
+            ``,
+            `Presenta este código QR al llegar al acceso o abre tu Pase Digital aquí:`,
+            passUrl,
+            evt.mapsUrl ? `\nUbicación Google Maps:\n${evt.mapsUrl}` : "",
+            ``,
+            `Nos vemos en la pista — *Experience Safely Events*`,
+          ]
+            .filter(Boolean)
+            .join("\n");
+
+          const qrBuffer = await QRCode.toBuffer(passUrl, {
+            width: 540,
+            margin: 2,
+            color: { dark: "#0a0d14", light: "#ffffff" },
+          });
+
+          const activeSock = currentSock;
+          await activeSock.sendMessage(resolvedJid, {
+            image: qrBuffer,
+            caption,
+          });
+
+          const keys = await collectEventIdentityKeys(activeSock, [resolvedJid, phone]);
+          markEventSessionActive(keys, Date.now());
+          result.whatsapp.sent = true;
+          addLog(`🎟️ Boleto QR enviado AUTOMÁTICAMENTE por WhatsApp a [${resolvedJid}] (${passCode})`);
+        } catch (waErr) {
+          result.whatsapp.error = waErr?.message || String(waErr);
+          addLog(`⚠️ Error enviando boleto automático por WhatsApp: ${result.whatsapp.error}`);
+        }
+      };
+
+      // 2. AUTOMATIC EMAIL DELIVERY (RESEND HTML TICKET WITH QR CODE)
+      const sendEmailTask = async () => {
+        if (channels.email === false) return;
+        result.email.attempted = true;
+        const recipient = String(reg.email || "").trim();
+        if (!recipient || !recipient.includes("@")) {
+          result.email.error = "El invitado no tiene un correo electrónico válido.";
+          return;
+        }
+        const resendKey = process.env.RESEND_API_KEY || "";
+        if (!resendKey) {
+          result.email.error = "RESEND_API_KEY no configurada en el servidor.";
+          return;
+        }
+        try {
+          const fromEmail =
+            process.env.TICKET_FROM_EMAIL || "Experience Safely Events <eventos@innocentia.tech>";
+          const flyerRaw = String(evt.ticketBannerUrl || evt.flyerUrl || "").trim();
+          const bannerUrl = !flyerRaw
+            ? `${origin}/og-image.jpg`
+            : /^data:image\//i.test(flyerRaw)
+            ? `${origin}/api/og-image?slug=${encodeURIComponent(evt.slug || "")}`
+            : /^https?:\/\//i.test(flyerRaw)
+            ? flyerRaw
+            : `${origin}${flyerRaw.startsWith("/") ? flyerRaw : `/${flyerRaw}`}`;
+          const qrImgUrl = `https://api.qrserver.com/v1/create-qr-code/?size=240x240&margin=10&data=${encodeURIComponent(
+            passUrl
+          )}`;
+          const paymentBadge = isCourtesy
+            ? "CORTESÍA CONFIRMADA"
+            : isPaid
+            ? `PAGO VERIFICADO · $${totalAmount.toLocaleString("es-MX")} MXN`
+            : `RESERVA CONFIRMADA · $${totalAmount.toLocaleString("es-MX")} MXN`;
+
+          const subject = `🎟️ Tu Boleto QR Confirmado — ${evt.title || "Experience Safely Events"} (${passCode})`;
+          const html = `<!doctype html>
+<html lang="es">
+<head><meta charset="UTF-8" /><meta name="viewport" content="width=device-width,initial-scale=1.0" /></head>
+<body style="margin:0;padding:24px;background:#0a090c;font-family:Arial,Helvetica,sans-serif;color:#f6efe6;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px;margin:0 auto;background:#141118;border:1px solid #3c2f25;border-radius:18px;overflow:hidden;">
+    <tr><td style="padding:0;"><img src="${esc(bannerUrl)}" alt="${esc(evt.title)}" style="width:100%;max-height:240px;object-fit:cover;display:block;" /></td></tr>
+    <tr><td style="padding:24px 26px;">
+      <div style="display:inline-block;padding:5px 12px;border-radius:999px;background:#0d3b38;border:1px solid #00c2b3;color:#4ff0e3;font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;margin-bottom:14px;">✅ ${esc(paymentBadge)}</div>
+      <h1 style="margin:0 0 6px;font-size:24px;color:#f4dfc1;line-height:1.2;">${esc(evt.title || "Evento")}</h1>
+      <p style="margin:0 0 18px;font-size:14px;color:#d6cdc2;line-height:1.5;">¡Hola <strong>${esc(guestFirstName)}</strong>! ${
+            isPaid
+              ? "Tu pago ha sido verificado y tu Pase QR oficial ya está listo para presentar en la entrada."
+              : "Tu acceso ha sido aprobado y tu Pase QR oficial ya está listo para presentar en la entrada."
+          }</p>
+      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#1c1722;border:1px solid #322836;border-radius:12px;padding:14px;margin-bottom:20px;font-size:13px;">
+        <tr><td style="padding:5px 0;color:#b8aa98;">Invitado:</td><td style="padding:5px 0;text-align:right;font-weight:700;color:#ffffff;">${esc(reg.fullName)}</td></tr>
+        <tr><td style="padding:5px 0;color:#b8aa98;">Fecha y hora:</td><td style="padding:5px 0;text-align:right;font-weight:700;color:#ffffff;">${esc(dateNice)} · ${esc(evt.startTime || "")}</td></tr>
+        <tr><td style="padding:5px 0;color:#b8aa98;">Lugar:</td><td style="padding:5px 0;text-align:right;font-weight:700;color:#ffffff;">${esc(evt.venueName || "")}</td></tr>
+        <tr><td style="padding:5px 0;color:#b8aa98;">Acceso:</td><td style="padding:5px 0;text-align:right;font-weight:700;color:#f4dfc1;">${esc(reg.tierName || "")} (${guestsCount} pax)</td></tr>
+        ${
+          reg.tableLabel
+            ? `<tr><td style="padding:5px 0;color:#b8aa98;">Mesa asignada:</td><td style="padding:5px 0;text-align:right;font-weight:700;color:#4ff0e3;">🍾 ${esc(reg.tableLabel)}</td></tr>`
+            : ""
+        }
+        ${
+          reg.tablePackage
+            ? `<tr><td style="padding:5px 0;color:#b8aa98;">Paquete botellas:</td><td style="padding:5px 0;text-align:right;font-weight:700;color:#ffc857;">🥃 ${esc(reg.tablePackage)}</td></tr>`
+            : ""
+        }
+        <tr><td style="padding:5px 0;color:#b8aa98;">Código de pase:</td><td style="padding:5px 0;text-align:right;font-family:monospace;font-size:15px;font-weight:700;color:#4ff0e3;">${esc(passCode)}</td></tr>
+      </table>
+      <div style="text-align:center;background:#ffffff;border-radius:14px;padding:18px;margin-bottom:20px;">
+        <img src="${esc(qrImgUrl)}" alt="QR Pase ${esc(passCode)}" width="210" height="210" style="display:block;margin:0 auto 8px;" />
+        <div style="font-family:monospace;font-size:16px;font-weight:700;color:#0b1322;letter-spacing:2px;">${esc(passCode)}</div>
+        <div style="font-size:11px;color:#555;margin-top:4px;">Presenta este código QR en el acceso de ${esc(evt.venueName || "")}</div>
+      </div>
+      <div style="text-align:center;">
+        <a href="${esc(passUrl)}" style="display:inline-block;padding:13px 24px;border-radius:12px;background:#c41e2e;color:#ffffff;text-decoration:none;font-weight:700;font-size:14px;">🎟️ Abrir y Descargar mi Pase Digital</a>
+      </div>
+      ${
+        evt.mapsUrl
+          ? `<p style="text-align:center;margin:14px 0 0;"><a href="${esc(evt.mapsUrl)}" style="color:#4ff0e3;font-size:12px;text-decoration:underline;">📍 Ver ubicación en Google Maps</a></p>`
+          : ""
+      }
+      <p style="margin:22px 0 0;padding-top:14px;border-top:1px solid #2b2330;font-size:11px;color:#8e847a;text-align:center;">Emitido y verificado a través de Experience Safely Events · Yucatán</p>
+    </td></tr>
+  </table>
+</body>
+</html>`;
+
+          const resendRes = await fetch("https://api.resend.com/emails", {
+            method: "POST",
+            headers: {
+              Authorization: `Bearer ${resendKey}`,
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+              from: fromEmail,
+              to: [recipient],
+              subject,
+              html,
+            }),
+          });
+          const resendData = await resendRes.json();
+          if (!resendRes.ok) {
+            result.email.error = resendData?.message || `Resend HTTP ${resendRes.status}`;
+            addLog(`⚠️ Error Resend enviando correo a [${recipient}]: ${result.email.error}`);
+          } else {
+            result.email.sent = true;
+            result.email.id = resendData?.id || "";
+            addLog(`📧 Boleto QR enviado AUTOMÁTICAMENTE por Correo a [${recipient}] (${passCode})`);
+          }
+        } catch (mailErr) {
+          result.email.error = mailErr?.message || String(mailErr);
+          addLog(`⚠️ Excepción enviando correo automático: ${result.email.error}`);
+        }
+      };
+
+      await Promise.all([sendWaTask(), sendEmailTask()]);
+
+      res.writeHead(200, corsHeaders);
+      res.end(JSON.stringify(result, null, 2));
+    } catch (err) {
+      res.writeHead(400, corsHeaders);
+      res.end(JSON.stringify({ ok: false, error: err.message }));
+    }
+    return;
+  }
+
   if (urlPath === "/refresh-events") {
     const evts = await fetchLiveEvents({ force: true, apiBase: EVENTS_API_BASE_URL, onLog: addLog });
     res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
