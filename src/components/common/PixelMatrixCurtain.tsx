@@ -56,9 +56,9 @@ export default function PixelMatrixCurtain({
       const parent = canvas.parentElement;
       if (!parent) return;
       const rect = parent.getBoundingClientRect();
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
       const w = Math.max(1, Math.floor(rect.width));
       const h = Math.max(1, Math.floor(rect.height));
+      const dpr = w < 768 ? 1 : Math.min(window.devicePixelRatio || 1, 1.5);
 
       if (canvas.width !== Math.floor(w * dpr) || canvas.height !== Math.floor(h * dpr)) {
         canvas.width = Math.floor(w * dpr);
@@ -82,7 +82,7 @@ export default function PixelMatrixCurtain({
         return;
       }
 
-      const cell = w < 640 ? 11 : 13;
+      const cell = w < 640 ? 16 : 14;
       const gap = 1.6;
       const tile = cell - gap;
       const cols = Math.ceil(w / cell);

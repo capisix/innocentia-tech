@@ -28,6 +28,7 @@ export default function AmbientLivingCanvas({
     let animId: number;
     let width = (canvas.width = window.innerWidth);
     let height = (canvas.height = window.innerHeight);
+    const isMobileViewport = width < 768;
 
     const handleResize = () => {
       if (!canvas) return;
@@ -46,15 +47,19 @@ export default function AmbientLivingCanvas({
 
     const colors = paletteMap[variant] || paletteMap.default;
 
+    // Mobile-optimized particle count (3x fewer stars & zero expensive shadowBlur on mobile for locked 60fps scroll)
+    const effectiveStarCount = isMobileViewport ? Math.min(42, starCount) : starCount;
+    const effectiveSparkCount = isMobileViewport ? 10 : 24;
+
     // Interactive Star Constellation Particles
-    const stars = Array.from({ length: starCount }, () => ({
+    const stars = Array.from({ length: effectiveStarCount }, () => ({
       x: Math.random() * width,
       y: Math.random() * height,
-      vx: (Math.random() - 0.5) * 0.45,
-      vy: (Math.random() - 0.5) * 0.45,
-      baseVx: (Math.random() - 0.5) * 0.45,
-      baseVy: (Math.random() - 0.5) * 0.45,
-      radius: Math.random() * 2.4 + 0.8,
+      vx: (Math.random() - 0.5) * 0.4,
+      vy: (Math.random() - 0.5) * 0.4,
+      baseVx: (Math.random() - 0.5) * 0.4,
+      baseVy: (Math.random() - 0.5) * 0.4,
+      radius: Math.random() * 2.1 + 0.8,
       color: colors[Math.floor(Math.random() * colors.length)],
       alpha: Math.random() * 0.65 + 0.35,
       pulsePhase: Math.random() * Math.PI * 2,
@@ -62,7 +67,7 @@ export default function AmbientLivingCanvas({
     }));
 
     // Twinkling Sparks
-    const sparks = Array.from({ length: 30 }, () => ({
+    const sparks = Array.from({ length: effectiveSparkCount }, () => ({
       x: Math.random() * width,
       y: Math.random() * height,
       size: Math.random() * 2.8 + 1,
@@ -257,28 +262,30 @@ export default function AmbientLivingCanvas({
         ctx.globalAlpha = currentAlpha;
         ctx.fill();
 
-        // Connect near constellation stars
-        for (let j = i + 1; j < stars.length; j++) {
-          const s2 = stars[j];
-          const dist = Math.hypot(s.x - s2.x, s.y - s2.y);
-          if (dist < 130) {
-            const lineAlpha = (1 - dist / 130) * 0.18;
-            ctx.beginPath();
-            ctx.moveTo(s.x, s.y);
-            ctx.lineTo(s2.x, s2.y);
-            ctx.strokeStyle =
-              s.color === "#FF3858" || s.color === "#FF3B5C"
-                ? `rgba(255,56,88,${lineAlpha})`
-                : s.color === "#FF7A00" || s.color === "#FF8800"
-                ? `rgba(255,122,0,${lineAlpha})`
-                : `rgba(0,229,255,${lineAlpha})`;
-            ctx.lineWidth = 0.85;
-            ctx.stroke();
+        // Connect near constellation stars (desktop only for silky 60fps mobile scroll)
+        if (!isMobileViewport) {
+          for (let j = i + 1; j < stars.length; j++) {
+            const s2 = stars[j];
+            const dist = Math.hypot(s.x - s2.x, s.y - s2.y);
+            if (dist < 130) {
+              const lineAlpha = (1 - dist / 130) * 0.18;
+              ctx.beginPath();
+              ctx.moveTo(s.x, s.y);
+              ctx.lineTo(s2.x, s2.y);
+              ctx.strokeStyle =
+                s.color === "#FF3858" || s.color === "#FF3B5C"
+                  ? `rgba(255,56,88,${lineAlpha})`
+                  : s.color === "#FF7A00" || s.color === "#FF8800"
+                  ? `rgba(255,122,0,${lineAlpha})`
+                  : `rgba(0,229,255,${lineAlpha})`;
+              ctx.lineWidth = 0.85;
+              ctx.stroke();
+            }
           }
         }
       });
 
-      // 5. Twinkling Sparks
+      // 5. Twinkling Sparks (no heavy shadowBlur on mobile)
       sparks.forEach((sp) => {
         if (sp.fadeIn) {
           sp.alpha += sp.speed;
@@ -296,10 +303,14 @@ export default function AmbientLivingCanvas({
         ctx.arc(sp.x, sp.y, sp.size, 0, Math.PI * 2);
         ctx.fillStyle = sp.color;
         ctx.globalAlpha = sp.alpha;
-        ctx.shadowColor = variant === "branding" ? "#FF7A00" : "#00E5FF";
-        ctx.shadowBlur = 10;
+        if (!isMobileViewport) {
+          ctx.shadowColor = variant === "branding" ? "#FF7A00" : "#00E5FF";
+          ctx.shadowBlur = 10;
+        }
         ctx.fill();
-        ctx.shadowBlur = 0;
+        if (!isMobileViewport) {
+          ctx.shadowBlur = 0;
+        }
       });
 
       ctx.globalAlpha = 1;

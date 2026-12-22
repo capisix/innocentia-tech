@@ -115,54 +115,55 @@ export default function InnocentiaAuditShowcase({
   const trackRef = useRef<HTMLDivElement | null>(null);
   const targetRef = useRef(0);
   const smoothRef = useRef(0);
+  const animRunningRef = useRef(false);
   const [progress, setProgress] = useState(0);
-  const [isDesktop, setIsDesktop] = useState(true);
+  const [mobileStage, setMobileStage] = useState<0 | 1 | 2 | 3>(3);
 
+  // Desktop-only scroll listener: on-demand rAF loop (stops completely when settled -> 0% idle CPU!)
   useEffect(() => {
-    const checkWidth = () => setIsDesktop(window.innerWidth >= 1024);
-    checkWidth();
-    window.addEventListener("resize", checkWidth);
-
     let rafId = 0;
 
-    const readScrollTarget = () => {
+    const tick = () => {
+      const diff = targetRef.current - smoothRef.current;
+      if (Math.abs(diff) > 0.0008) {
+        smoothRef.current += diff * 0.16;
+        setProgress(smoothRef.current);
+        rafId = requestAnimationFrame(tick);
+      } else {
+        smoothRef.current = targetRef.current;
+        setProgress(smoothRef.current);
+        animRunningRef.current = false;
+      }
+    };
+
+    const onScroll = () => {
+      if (window.innerWidth < 1024) return;
       const el = trackRef.current;
       if (!el) return;
       const rect = el.getBoundingClientRect();
       const totalScrollable = Math.max(1, el.offsetHeight - window.innerHeight);
       const scrolled = Math.max(0, Math.min(totalScrollable, -rect.top));
       targetRef.current = scrolled / totalScrollable;
-    };
 
-    const tick = () => {
-      const diff = targetRef.current - smoothRef.current;
-      if (Math.abs(diff) > 0.0004) {
-        smoothRef.current += diff * 0.14;
-        setProgress(smoothRef.current);
-      } else if (smoothRef.current !== targetRef.current) {
-        smoothRef.current = targetRef.current;
-        setProgress(smoothRef.current);
+      if (!animRunningRef.current) {
+        animRunningRef.current = true;
+        rafId = requestAnimationFrame(tick);
       }
-      rafId = requestAnimationFrame(tick);
     };
 
-    readScrollTarget();
-    smoothRef.current = targetRef.current;
-    setProgress(smoothRef.current);
-    rafId = requestAnimationFrame(tick);
-
-    window.addEventListener("scroll", readScrollTarget, { passive: true });
-    window.addEventListener("resize", readScrollTarget);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
 
     return () => {
       cancelAnimationFrame(rafId);
-      window.removeEventListener("scroll", readScrollTarget);
-      window.removeEventListener("resize", readScrollTarget);
-      window.removeEventListener("resize", checkWidth);
+      animRunningRef.current = false;
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
     };
   }, []);
 
-  // Curvas continuas sin saltos de layout
+  // Desktop continuous choreography curves
   const glideT = smoothstep(0.14, 0.30, progress);
   const introOpacity = 1 - smoothstep(0.12, 0.23, progress);
   const topHeaderOpacity = smoothstep(0.20, 0.30, progress);
@@ -174,7 +175,7 @@ export default function InnocentiaAuditShowcase({
     progress < 0.24 ? 0 : progress < 0.46 ? 1 : progress < 0.68 ? 2 : 3;
 
   const activeNarrativeIdx = stage <= 1 ? 0 : stage === 2 ? 1 : 2;
-  const cardSlideXPercent = isDesktop ? (1 - glideT) * 73 : 0;
+  const cardSlideXPercent = (1 - glideT) * 73;
 
   const jumpToProgress = (targetP: number) => {
     const el = trackRef.current;
@@ -187,45 +188,193 @@ export default function InnocentiaAuditShowcase({
     });
   };
 
-  const levelLabel =
-    stage === 0
+  const getLevelLabel = (s: 0 | 1 | 2 | 3) =>
+    s === 0
       ? "MODELO TRADICIONAL"
-      : stage === 1
+      : s === 1
       ? "NIVEL 01 · SOFÍA UX"
-      : stage === 2
+      : s === 2
       ? "NIVEL 02 · IVÁN CLOUD"
       : "NIVEL 03 · ECOSISTEMA 360°";
+
+  const mobileActiveNarrative =
+    mobileStage === 0 ? null : NARRATIVE_STEPS[mobileStage - 1];
 
   return (
     <section id="estandar-innocentia" className="relative z-10 bg-transparent">
       {/* ===================================================================== */}
-      {/* SCROLL-CHOREOGRAPHED STICKY STAGE — CRISTAL APENAS VISIBLE SOBRE ESTRELLAS */}
+      {/* VERSIÓN MÓVIL (< 1024px): 100% FLUIDA A 60 FPS, SIN STICKY TRABADO    */}
       {/* ===================================================================== */}
-      <div ref={trackRef} className="relative w-full h-[380vh] lg:h-[460vh]">
-        <div className="sticky top-0 h-screen w-full overflow-hidden bg-transparent flex items-stretch pt-16 sm:pt-[76px] pb-3 sm:pb-5 px-0 xl:px-10">
-          {/* Cuadro contenedor de cristal ULTRA-TRANSLÚCIDO (apenas visible para armonizar al 100% con las estrellas) */}
+      <div className="block lg:hidden px-4 sm:px-6 py-14">
+        <div className="relative rounded-[24px] overflow-hidden border border-white/[0.12] bg-[#070B14]/88 shadow-[0_24px_60px_rgba(0,0,0,0.6)] p-5 sm:p-7 space-y-6 text-left">
+          {/* Subtle Top Dual-Core Accent Line */}
           <div
-            className={`relative w-full max-w-[1280px] mx-auto xl:rounded-[28px] overflow-hidden backdrop-blur-md border-y xl:border transition-colors duration-500 flex flex-col justify-between ${
+            aria-hidden="true"
+            className="absolute top-0 inset-x-0 h-[1.5px] bg-gradient-to-r from-[#FF3858]/70 via-[#00E5FF]/80 to-[#18E6CC]/70"
+          />
+
+          {/* Eyebrow + Headline */}
+          <div className="space-y-3">
+            <div className="inline-flex items-center gap-2 text-[10px] font-mono font-semibold tracking-[0.2em] uppercase text-[#00E5FF]">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#00E5FF]" />
+              <span>INNOCENTIA TECH · INGENIERÍA DIGITAL</span>
+            </div>
+            <h2 className="font-editorial text-3xl sm:text-4xl text-white leading-[1.06] tracking-tight">
+              No desarrollamos tecnología por desarrollar.{" "}
+              <span className="block mt-1 italic bg-gradient-to-r from-[#00E5FF] via-[#18E6CC] to-[#FF3858] bg-clip-text text-transparent">
+                Construimos soluciones que transforman negocios.
+              </span>
+            </h2>
+            <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+              Toca cada nivel para ver cómo evolucionamos tu operación de herramientas aisladas a un ecosistema 360°.
+            </p>
+          </div>
+
+          {/* Interactive Stage Switcher Pills (Zero Scroll Lag!) */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            {[
+              { id: 0 as const, label: "00 Tradicional" },
+              { id: 1 as const, label: "01 Sofía UX" },
+              { id: 2 as const, label: "02 Iván Cloud" },
+              { id: 3 as const, label: "03 Full 360°" },
+            ].map((item) => {
+              const active = mobileStage === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setMobileStage(item.id)}
+                  className={`px-3 py-2 rounded-xl text-[10px] font-mono font-bold uppercase tracking-wider transition-all cursor-pointer border ${
+                    active
+                      ? "bg-white text-[#05070B] border-white"
+                      : "bg-white/[0.04] text-slate-300 border-white/[0.1] hover:border-white/25"
+                  }`}
+                >
+                  {item.label}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Record Card (Compacta, nítida, nunca se corta) */}
+          <div className="rounded-2xl bg-[#04070E]/90 border border-white/[0.12] p-4 space-y-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-white/[0.08]">
+              <div className="flex items-center gap-2">
+                <span
+                  className={`w-2 h-2 rounded-full ${
+                    mobileStage === 0
+                      ? "bg-rose-400"
+                      : mobileStage === 1
+                      ? "bg-[#FF3858]"
+                      : mobileStage === 2
+                      ? "bg-[#00E5FF]"
+                      : "bg-emerald-400"
+                  }`}
+                />
+                <span className="text-[10px] font-mono font-bold tracking-[0.14em] uppercase text-slate-200">
+                  INNOCENTIA RECORD
+                </span>
+              </div>
+              <span
+                className={`text-[9px] font-mono font-bold tracking-[0.12em] uppercase px-2 py-0.5 rounded border ${
+                  mobileStage === 0
+                    ? "bg-rose-500/15 border-rose-400/35 text-rose-300"
+                    : "bg-emerald-500/15 border-emerald-400/35 text-emerald-300"
+                }`}
+              >
+                {getLevelLabel(mobileStage)}
+              </span>
+            </div>
+
+            <div className="space-y-1.5">
+              {AUDIT_ROWS.map((row) => {
+                const isVerified = mobileStage >= row.unlockStage;
+                return (
+                  <div
+                    key={row.label}
+                    className="flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl bg-white/[0.03] border border-white/[0.06]"
+                  >
+                    <span className="text-[10px] font-mono font-semibold text-slate-300 uppercase">
+                      {row.label}
+                    </span>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      {isVerified ? (
+                        <>
+                          <span className="text-[9px] font-mono font-bold px-2 py-0.5 rounded bg-emerald-400/15 border border-emerald-400/35 text-emerald-300">
+                            {row.verifiedRight}
+                          </span>
+                          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
+                        </>
+                      ) : (
+                        <>
+                          <span className="text-[9px] font-mono font-bold px-2 py-0.5 rounded bg-rose-500/15 border border-rose-400/35 text-rose-300">
+                            {row.riskRight}
+                          </span>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Dynamic Narrative Card Below (Zero Clipping!) */}
+          {mobileActiveNarrative ? (
+            <div className="rounded-2xl bg-white/[0.03] border border-white/[0.09] p-4 space-y-2.5">
+              <span className="text-[10px] font-mono font-bold tracking-[0.18em] uppercase text-[#18E6CC] block">
+                {mobileActiveNarrative.eyebrow}
+              </span>
+              <h3 className="font-editorial text-2xl text-white leading-tight">
+                {mobileActiveNarrative.title}
+              </h3>
+              <p className="text-xs text-slate-300 leading-relaxed">
+                {mobileActiveNarrative.body}
+              </p>
+              <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white/[0.05] border border-white/10 text-[10px] font-mono text-emerald-300">
+                <Sparkles className="w-3 h-3 text-[#00E5FF]" />
+                <span>{mobileActiveNarrative.metric}</span>
+              </div>
+            </div>
+          ) : (
+            <div className="rounded-2xl bg-rose-500/[0.06] border border-rose-400/25 p-4 space-y-1.5">
+              <span className="text-[10px] font-mono font-bold tracking-[0.18em] uppercase text-rose-300 block">
+                ENFOQUE TRADICIONAL · HERRAMIENTAS AISLADAS
+              </span>
+              <p className="text-xs text-slate-300 leading-relaxed">
+                Desde la identidad de tu marca hasta la automatización de toda tu operación: conectamos creatividad, estrategia e ingeniería en un mismo ecosistema.
+              </p>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* ===================================================================== */}
+      {/* VERSIÓN ESCRITORIO (>= 1024px): COREOGRAFÍA STICKY + PIXEL-MATRIX     */}
+      {/* ===================================================================== */}
+      <div ref={trackRef} className="hidden lg:block relative w-full h-[440vh]">
+        <div className="sticky top-0 h-screen w-full overflow-hidden bg-transparent flex items-stretch pt-[76px] pb-5 px-6 xl:px-10">
+          {/* Cuadro contenedor de cristal apenas visible sobre las estrellas */}
+          <div
+            className={`relative w-full max-w-[1280px] mx-auto rounded-[28px] overflow-hidden backdrop-blur-md border transition-colors duration-500 flex flex-col justify-between ${
               isDarkPhase
                 ? "border-cyan-400/20 shadow-[0_24px_80px_rgba(0,0,0,0.45)]"
                 : "border-white/[0.11] shadow-[0_24px_80px_rgba(0,0,0,0.35)]"
             }`}
           >
-            {/* PIXEL-MATRIX DISSOLVE CURTAIN: velo blanco apenas visible (5.5%) -> ola de píxeles luminosos -> velo obsidiana suave */}
+            {/* PIXEL-MATRIX DISSOLVE CURTAIN */}
             <div className="pointer-events-none absolute inset-0 z-10">
               <PixelMatrixCurtain
                 progress={dissolveProgress}
                 lightColor="rgba(255, 255, 255, 0.055)"
-                darkColor="rgba(5, 9, 16, 0.42)"
+                darkColor="rgba(5, 9, 16, 0.44)"
               />
             </div>
 
-            {/* Sutil retícula arquitectónica sobre el cristal */}
-            <div
-              className="pointer-events-none absolute inset-0 z-[11] hairline-grid opacity-55"
-            />
+            {/* Sutil retícula arquitectónica */}
+            <div className="pointer-events-none absolute inset-0 z-[11] hairline-grid opacity-55" />
 
-            {/* Destello sutil Dual Core en esquinas del cristal */}
+            {/* Destello sutil Dual Core */}
             <div
               className="pointer-events-none absolute inset-0 z-[11] transition-opacity duration-500"
               style={{
@@ -235,12 +384,10 @@ export default function InnocentiaAuditShowcase({
               }}
             />
 
-            {/* =============================================================== */}
-            {/* CAPA DE CONTENIDO (CERO SALTOS — CONTRASTE NÍTIDO SOBRE ESTRELLAS) */}
-            {/* =============================================================== */}
-            <div className="relative z-20 flex-1 flex flex-col justify-between px-5 sm:px-10 lg:px-14 pt-6 sm:pt-9 pb-5 sm:pb-7">
+            {/* CAPA DE CONTENIDO (CERO SALTOS — LEGIBILIDAD ALTA SOBRE PÍXELES) */}
+            <div className="relative z-20 flex-1 flex flex-col justify-between px-10 lg:px-14 pt-9 pb-7">
               {/* BARRA SUPERIOR EDITORIAL */}
-              <div className="relative min-h-[64px] sm:min-h-[82px]">
+              <div className="relative min-h-[82px]">
                 {/* Eyebrow Fase 0 */}
                 <div
                   className="absolute inset-x-0 top-0 flex items-center justify-between gap-4 will-change-transform"
@@ -250,17 +397,17 @@ export default function InnocentiaAuditShowcase({
                     pointerEvents: introOpacity > 0.1 ? "auto" : "none",
                   }}
                 >
-                  <div className="inline-flex items-center gap-2.5 text-[10px] sm:text-[11px] font-mono font-semibold tracking-[0.22em] uppercase text-[#00E5FF]">
+                  <div className="inline-flex items-center gap-2.5 text-[11px] font-mono font-semibold tracking-[0.22em] uppercase text-[#00E5FF]">
                     <span className="w-1.5 h-1.5 rounded-full bg-[#00E5FF]" />
                     <span>INNOCENTIA TECH · INGENIERÍA DIGITAL</span>
                   </div>
-                  <span className="hidden sm:inline-flex items-center gap-2 text-[10px] font-mono tracking-[0.18em] uppercase text-slate-400">
+                  <span className="inline-flex items-center gap-2 text-[10px] font-mono tracking-[0.18em] uppercase text-slate-400">
                     <span>DESLIZA PARA TRANSFORMAR</span>
                     <span className="w-8 h-px bg-white/25" />
                   </span>
                 </div>
 
-                {/* Encabezado Fases 1-3 */}
+                {/* Encabezado Fases 1-3 (Alto contraste y sombra limpia sobre la ola de píxeles) */}
                 <div
                   className="will-change-transform"
                   style={{
@@ -269,12 +416,14 @@ export default function InnocentiaAuditShowcase({
                     pointerEvents: topHeaderOpacity > 0.1 ? "auto" : "none",
                   }}
                 >
-                  <h2 className="font-editorial text-3xl sm:text-5xl lg:text-[52px] leading-[1.03] tracking-tight text-white text-left">
-                    Imaginación abierta.{" "}
-                    <span className="block sm:inline italic font-normal bg-gradient-to-r from-[#00E5FF] via-[#18E6CC] to-[#FF3858] bg-clip-text text-transparent">
-                      Tecnología que transforma tu negocio.
-                    </span>
-                  </h2>
+                  <div className="inline-block rounded-2xl px-4 py-1.5 -ml-4 bg-[#050811]/55 backdrop-blur-sm">
+                    <h2 className="font-editorial text-5xl lg:text-[52px] leading-[1.03] tracking-tight text-white text-left drop-shadow-[0_2px_18px_rgba(0,0,0,0.95)]">
+                      Imaginación abierta.{" "}
+                      <span className="italic font-normal text-[#E2F8FF]">
+                        Tecnología que transforma tu negocio.
+                      </span>
+                    </h2>
+                  </div>
                 </div>
               </div>
 
@@ -283,23 +432,20 @@ export default function InnocentiaAuditShowcase({
                 <div className="relative w-full">
                   {/* CAPA A: DISCURSO COMERCIAL FASE 0 (Izquierda) */}
                   <div
-                    className="lg:absolute lg:left-0 lg:top-1/2 lg:w-[42%] text-left space-y-4 sm:space-y-5 will-change-transform"
+                    className="absolute left-0 top-1/2 w-[42%] text-left space-y-5 will-change-transform"
                     style={{
                       opacity: introOpacity,
-                      transform: isDesktop
-                        ? `translate3d(${(1 - introOpacity) * -28}px, calc(-50% + ${(1 - introOpacity) * -16}px), 0)`
-                        : `translate3d(0, ${(1 - introOpacity) * -14}px, 0)`,
+                      transform: `translate3d(${(1 - introOpacity) * -28}px, calc(-50% + ${(1 - introOpacity) * -16}px), 0)`,
                       pointerEvents: introOpacity > 0.15 ? "auto" : "none",
-                      display: !isDesktop && introOpacity < 0.05 ? "none" : undefined,
                     }}
                   >
-                    <h2 className="font-editorial text-3xl sm:text-5xl lg:text-[50px] text-white leading-[1.04] tracking-tight">
+                    <h2 className="font-editorial text-5xl lg:text-[50px] text-white leading-[1.04] tracking-tight">
                       No desarrollamos tecnología por desarrollar.{" "}
                       <span className="block mt-1 italic bg-gradient-to-r from-[#FF3858] via-[#FF7A00] to-[#00E5FF] bg-clip-text text-transparent">
                         Construimos soluciones que transforman negocios.
                       </span>
                     </h2>
-                    <p className="text-sm sm:text-[15px] text-slate-300 leading-relaxed max-w-md font-normal">
+                    <p className="text-[15px] text-slate-300 leading-relaxed max-w-md font-normal">
                       Desde la identidad de tu marca hasta la automatización de toda tu operación. Conectamos creatividad, estrategia e ingeniería en un mismo ecosistema.
                     </p>
 
@@ -313,10 +459,10 @@ export default function InnocentiaAuditShowcase({
                       </a>
                     </div>
 
-                    {/* Tarjeta secundaria flotante (abajo izquierda) en vidrio translúcido */}
-                    <div className="hidden sm:block pt-1">
+                    {/* Tarjeta secundaria flotante */}
+                    <div className="pt-1">
                       <div
-                        className="max-w-[300px] rounded-2xl bg-[#0A0F1A]/75 border border-white/[0.12] backdrop-blur-xl p-3.5 shadow-xl"
+                        className="max-w-[300px] rounded-2xl bg-[#0A0F1A]/80 border border-white/[0.12] p-3.5 shadow-xl"
                         style={{
                           transform: `translate3d(0, ${glideT * -22}px, 0)`,
                         }}
@@ -340,16 +486,16 @@ export default function InnocentiaAuditShowcase({
                     </div>
                   </div>
 
-                  {/* CAPA B: TARJETA ÚNICA INNOCENTIA RECORD (Se desliza suavemente sin brinco) */}
+                  {/* CAPA B: TARJETA ÚNICA INNOCENTIA RECORD (Desliza suavemente de derecha a izquierda) */}
                   <div
-                    className="relative z-20 w-full lg:w-[56%] will-change-transform"
+                    className="relative z-20 w-[56%] will-change-transform"
                     style={{
                       transform: `translate3d(${cardSlideXPercent}%, 0, 0)`,
                     }}
                   >
-                    {/* Tarjeta flotante superior derecha ("COPY / PASTE") en vidrio oscuro translúcido */}
+                    {/* Tarjeta flotante superior derecha ("COPY / PASTE") */}
                     <div
-                      className="hidden md:flex items-center justify-between gap-4 absolute -top-16 right-2 z-30 w-[305px] rounded-2xl bg-[#0A0F1A]/85 border border-white/[0.14] backdrop-blur-xl px-4 py-3 shadow-2xl will-change-transform"
+                      className="flex items-center justify-between gap-4 absolute -top-16 right-2 z-30 w-[305px] rounded-2xl bg-[#0A0F1A]/90 border border-white/[0.14] px-4 py-3 shadow-2xl will-change-transform"
                       style={{
                         opacity: introOpacity,
                         transform: `translate3d(${(1 - introOpacity) * 28}px, ${(1 - introOpacity) * -18}px, 0)`,
@@ -369,15 +515,14 @@ export default function InnocentiaAuditShowcase({
                       </span>
                     </div>
 
-                    {/* SUPERFICIE DE LA TARJETA RECORD EN CRISTAL TRANSLÚCIDO */}
+                    {/* SUPERFICIE DE LA TARJETA RECORD */}
                     <div
-                      className={`relative z-20 rounded-2xl sm:rounded-[22px] p-4 sm:p-6 transition-all duration-500 backdrop-blur-xl ${
+                      className={`relative z-20 rounded-[22px] p-6 transition-all duration-500 backdrop-blur-xl ${
                         isDarkPhase
-                          ? "bg-[#080F1A]/82 border border-cyan-400/30 shadow-[0_24px_70px_-20px_rgba(0,0,0,0.85),0_0_40px_rgba(0,229,255,0.12)]"
-                          : "bg-[#0B101C]/72 border border-white/[0.15] shadow-[0_24px_70px_-20px_rgba(0,0,0,0.75)]"
+                          ? "bg-[#070D17]/88 border border-cyan-400/30 shadow-[0_24px_70px_-20px_rgba(0,0,0,0.85),0_0_40px_rgba(0,229,255,0.12)]"
+                          : "bg-[#0B101C]/78 border border-white/[0.15] shadow-[0_24px_70px_-20px_rgba(0,0,0,0.75)]"
                       }`}
                     >
-                      {/* Header Bar */}
                       <div className="flex items-center justify-between gap-3 pb-3.5 mb-3 border-b border-white/[0.09]">
                         <div className="flex items-center gap-2.5">
                           <span
@@ -391,12 +536,12 @@ export default function InnocentiaAuditShowcase({
                                 : "bg-emerald-400 shadow-[0_0_10px_#34D399]"
                             }`}
                           />
-                          <span className="text-[10px] sm:text-[11px] font-mono font-bold tracking-[0.18em] uppercase text-slate-200">
+                          <span className="text-[11px] font-mono font-bold tracking-[0.18em] uppercase text-slate-200">
                             INNOCENTIA RECORD · CORE-2026
                           </span>
                         </div>
                         <span
-                          className={`text-[9.5px] sm:text-[10px] font-mono font-bold tracking-[0.16em] uppercase px-2.5 py-1 rounded-md border transition-all duration-500 ${
+                          className={`text-[10px] font-mono font-bold tracking-[0.16em] uppercase px-2.5 py-1 rounded-md border transition-all duration-500 ${
                             stage === 0
                               ? "bg-rose-500/15 border-rose-400/35 text-rose-300"
                               : stage === 1
@@ -406,12 +551,11 @@ export default function InnocentiaAuditShowcase({
                               : "bg-emerald-500/15 border-emerald-400/40 text-emerald-300"
                           }`}
                         >
-                          {levelLabel}
+                          {getLevelLabel(stage)}
                         </span>
                       </div>
 
-                      {/* 6 Filas de Auditoría / Evolución */}
-                      <div className="space-y-1.5 sm:space-y-2">
+                      <div className="space-y-2">
                         {AUDIT_ROWS.map((row) => {
                           const isVerified = stage >= row.unlockStage;
                           const isActiveRow = stage === row.unlockStage;
@@ -426,35 +570,35 @@ export default function InnocentiaAuditShowcase({
                           return (
                             <div
                               key={row.label}
-                              className={`flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 px-3 py-2 sm:py-2.5 rounded-xl border transition-all duration-500 ${
+                              className={`flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl border transition-all duration-500 ${
                                 isActiveRow
                                   ? "bg-white/[0.07] border-cyan-400/40"
                                   : "bg-white/[0.025] border-white/[0.06]"
                               }`}
                             >
-                              <span className="text-[10px] sm:text-[11px] font-mono font-semibold tracking-[0.14em] uppercase text-slate-300">
+                              <span className="text-[11px] font-mono font-semibold tracking-[0.14em] uppercase text-slate-300">
                                 {row.label}
                               </span>
 
-                              <div className="flex items-center gap-1.5 sm:gap-2 ml-auto">
+                              <div className="flex items-center gap-2 ml-auto">
                                 {isVerified ? (
                                   <>
                                     <span
-                                      className={`text-[9.5px] sm:text-[10px] font-mono font-semibold tracking-wider px-2 py-0.5 rounded border transition-all duration-500 ${verifiedPillClass}`}
+                                      className={`text-[10px] font-mono font-semibold tracking-wider px-2 py-0.5 rounded border transition-all duration-500 ${verifiedPillClass}`}
                                     >
                                       {row.verifiedLeft}
                                     </span>
-                                    <span className="text-[9.5px] sm:text-[10px] font-mono font-bold tracking-wider px-2 py-0.5 rounded border bg-emerald-400/15 border-emerald-400/35 text-emerald-300">
+                                    <span className="text-[10px] font-mono font-bold tracking-wider px-2 py-0.5 rounded border bg-emerald-400/15 border-emerald-400/35 text-emerald-300">
                                       {row.verifiedRight}
                                     </span>
                                     <CheckCircle2 className="w-3.5 h-3.5 shrink-0 text-emerald-400" />
                                   </>
                                 ) : (
                                   <>
-                                    <span className="text-[9.5px] sm:text-[10px] font-mono tracking-wider text-rose-300/80 uppercase">
+                                    <span className="text-[10px] font-mono tracking-wider text-rose-300/80 uppercase">
                                       {row.riskLeft}
                                     </span>
-                                    <span className="text-[9.5px] sm:text-[10px] font-mono font-bold tracking-wider px-2 py-0.5 rounded bg-rose-500/15 border border-rose-400/35 text-rose-300 uppercase">
+                                    <span className="text-[10px] font-mono font-bold tracking-wider px-2 py-0.5 rounded bg-rose-500/15 border border-rose-400/35 text-rose-300 uppercase">
                                       {row.riskRight}
                                     </span>
                                     <span className="w-3.5 h-3.5 rounded-full bg-rose-500/20 border border-rose-400/40 flex items-center justify-center text-[9px] text-rose-300 font-bold shrink-0">
@@ -470,26 +614,23 @@ export default function InnocentiaAuditShowcase({
                     </div>
                   </div>
 
-                  {/* CAPA C: NARRATIVA DERECHA (Fases 1, 2, 3 con cross-fade sedoso) */}
+                  {/* CAPA C: NARRATIVA DERECHA (Fases 1, 2, 3 con panel sutil de legibilidad sobre píxeles) */}
                   <div
-                    className="mt-5 lg:mt-0 lg:absolute lg:right-0 lg:top-1/2 lg:w-[40%] text-left will-change-transform"
+                    className="absolute right-0 top-1/2 w-[40%] text-left will-change-transform"
                     style={{
                       opacity: narrativeOpacity,
-                      transform: isDesktop
-                        ? `translate3d(${(1 - narrativeOpacity) * 28}px, -50%, 0)`
-                        : `translate3d(0, ${(1 - narrativeOpacity) * 14}px, 0)`,
+                      transform: `translate3d(${(1 - narrativeOpacity) * 28}px, -50%, 0)`,
                       pointerEvents: narrativeOpacity > 0.15 ? "auto" : "none",
-                      display: !isDesktop && narrativeOpacity < 0.05 ? "none" : undefined,
                     }}
                   >
-                    <div className="relative min-h-[210px] sm:min-h-[240px]">
+                    <div className="relative min-h-[250px] rounded-2xl bg-[#050811]/65 backdrop-blur-md border border-white/[0.08] p-6">
                       {NARRATIVE_STEPS.map((item, idx) => {
                         const isActive = idx === activeNarrativeIdx;
                         return (
                           <div
                             key={item.eyebrow}
                             className={`space-y-4 transition-all duration-500 ease-out ${
-                              idx === 0 ? "relative" : "absolute inset-0"
+                              idx === 0 ? "relative" : "absolute inset-6"
                             } ${
                               isActive
                                 ? "opacity-100 translate-y-0"
@@ -497,7 +638,7 @@ export default function InnocentiaAuditShowcase({
                             }`}
                           >
                             <div
-                              className={`text-[10px] sm:text-[11px] font-mono font-bold tracking-[0.2em] uppercase ${
+                              className={`text-[11px] font-mono font-bold tracking-[0.2em] uppercase ${
                                 item.stage === 1
                                   ? "text-[#FF8AA0]"
                                   : item.stage === 2
@@ -508,15 +649,15 @@ export default function InnocentiaAuditShowcase({
                               {item.eyebrow}
                             </div>
 
-                            <h3 className="font-editorial text-3xl sm:text-4xl lg:text-[42px] leading-[1.06] tracking-tight text-white">
+                            <h3 className="font-editorial text-4xl lg:text-[40px] leading-[1.06] tracking-tight text-white">
                               {item.title}
                             </h3>
 
-                            <p className="text-sm sm:text-[15px] leading-relaxed font-normal text-slate-300">
+                            <p className="text-[15px] leading-relaxed font-normal text-slate-300">
                               {item.body}
                             </p>
 
-                            <div className="inline-flex items-center gap-2.5 px-3.5 py-2 rounded-xl border bg-white/[0.05] border-white/15 text-emerald-300 text-[11px] font-mono font-semibold backdrop-blur-md">
+                            <div className="inline-flex items-center gap-2.5 px-3.5 py-2 rounded-xl border bg-white/[0.05] border-white/15 text-emerald-300 text-[11px] font-mono font-semibold">
                               <Sparkles className="w-3.5 h-3.5 text-[#00E5FF]" />
                               <span>{item.metric}</span>
                             </div>
@@ -528,9 +669,9 @@ export default function InnocentiaAuditShowcase({
                 </div>
               </div>
 
-              {/* BARRA INFERIOR DE PROGRESO Y NAVEGACIÓN DE FASES */}
-              <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-white/[0.09]">
-                <div className="flex items-center gap-1.5 sm:gap-2">
+              {/* BARRA INFERIOR DE PROGRESO */}
+              <div className="flex items-center justify-between gap-3 pt-4 border-t border-white/[0.09]">
+                <div className="flex items-center gap-2">
                   {[
                     { id: 0, label: "00 Enfoque", target: 0.04 },
                     { id: 1, label: "01 Sofía UX", target: 0.36 },
@@ -543,7 +684,7 @@ export default function InnocentiaAuditShowcase({
                         key={item.id}
                         type="button"
                         onClick={() => jumpToProgress(item.target)}
-                        className={`px-2.5 sm:px-3 py-1 rounded-full text-[10px] font-mono font-semibold uppercase tracking-wider transition-all cursor-pointer ${
+                        className={`px-3 py-1 rounded-full text-[10px] font-mono font-semibold uppercase tracking-wider transition-all cursor-pointer ${
                           active
                             ? "bg-white text-[#05070B]"
                             : "text-slate-400 hover:text-white bg-white/[0.05]"
@@ -555,7 +696,7 @@ export default function InnocentiaAuditShowcase({
                   })}
                 </div>
 
-                <div className="hidden sm:flex items-center gap-3">
+                <div className="flex items-center gap-3">
                   <span className="text-[10px] font-mono tracking-[0.18em] uppercase text-slate-400">
                     TRANSFORMACIÓN · {Math.round(progress * 100)}%
                   </span>
@@ -579,9 +720,8 @@ export default function InnocentiaAuditShowcase({
       {/* ===================================================================== */}
       {/* FRASE DIFERENCIADORA: NUESTRA RAZÓN DE SER + 3 PILARES                */}
       {/* ===================================================================== */}
-      <div className="relative bg-transparent border-t border-white/[0.08] py-24 sm:py-28">
+      <div className="relative bg-transparent border-t border-white/[0.08] py-20 sm:py-28">
         <div className="max-w-[1320px] mx-auto px-6 sm:px-10 space-y-16">
-          {/* Bloque Central: Nuestra Razón de Ser */}
           <div className="max-w-4xl mx-auto text-center space-y-6">
             <div className="inline-flex items-center gap-3 text-[11px] font-mono font-bold tracking-[0.26em] uppercase text-[#FF3858]">
               <span className="w-6 h-px bg-[#FF3858]" />
