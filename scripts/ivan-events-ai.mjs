@@ -50,7 +50,7 @@ const FALLBACK_CINEMABEAT = {
       price: 200,
       currency: "MXN",
       type: "pass",
-      maxGuests: 4,
+      maxGuests: 10,
       capacity: 120,
       perks: ["Acceso verificado con Pase QR", "Experiencia audiovisual temática"],
     },
@@ -387,10 +387,15 @@ export function getActivePaymentMethodsSummary(event, lang = "es") {
 
   const doorEnabled = cfg?.door?.enabled !== undefined ? Boolean(cfg.door.enabled) : true;
   if (doorEnabled) {
+    const tablesNote = cfg?.door?.allowForTables
+      ? ""
+      : lang === "en"
+      ? " (individual passes only — tables require advance payment)"
+      : " (solo accesos individuales — para reservar mesa se requiere pago anticipado)";
     methods.push(
       lang === "en"
-        ? `At the door (Cash / Card): ${cfg.door?.note || "Pay upon arrival."}`
-        : `${cfg.door?.label || "Pago en puerta (Efectivo / Tarjeta)"}`
+        ? `At the door (Cash / Card)${tablesNote}`
+        : `${cfg.door?.label || "Pago en puerta (Efectivo / Tarjeta)"}${tablesNote}`
     );
   }
 
@@ -604,10 +609,11 @@ REGLAS DE ORO (ESTRICTAS):
 2. FORMATO WHATSAPP: Respuestas cortas y claras (máximo 5 a 8 líneas, usando negritas con *un asterisco*, NO doble asterisco **).
 3. CERO INVENTOS: Usa ÚNICAMENTE los datos reales del bloque "EVENTO PRINCIPAL EN VIVO". NUNCA inventes precios, mesas, horarios, DJs, cuentas bancarias ni códigos.
 4. FLUJO DE RESERVA: NO tomes reservaciones ni confirmes lugares por chat. Indica siempre que la solicitud de invitación, elección exacta de mesa en el croquis y Pase QR se completan en el enlace oficial: ${eventUrl}
-5. SI ENVÍAN UN COMPROBANTE DE PAGO O FOTO: Agradece y confirma que el equipo concierge validará su comprobante en breve para aprobar su lugar y enviarles su Pase QR por este mismo WhatsApp.
-6. SI PIDEN HABLAR CON UNA PERSONA / ASESOR HUMANO: Confirma que un concierge del equipo les atenderá en breve en este mismo chat.
-7. NUNCA menciones a Sofía, Innocentia Tech, desarrollo de páginas web ni programación. Aquí eres exclusivamente *Iván · Experience Safely Events*.
-8. FORMATO DE SALIDA: Responde ÚNICAMENTE con un JSON válido:
+5. SI ENVÍAN UN COMPROBANTE DE PAGO O CAPTURA: Agradece y confirma exactamente que lo vamos a revisar en el sistema y apenas se vea reflejado el pago les enviaremos su(s) boleto(s) QR por correo electrónico y WhatsApp.
+6. MESAS SIN PAGO EN PUERTA: Para reservar mesa SIEMPRE es necesario pago anticipado (transferencia, depósito OXXO o link de pago); no hay pago en puerta para mesas.
+7. SI PIDEN HABLAR CON UNA PERSONA / ASESOR HUMANO: Confirma que un concierge del equipo les atenderá en breve en este mismo chat.
+8. NUNCA menciones a Sofía, Innocentia Tech, desarrollo de páginas web ni programación. Aquí eres exclusivamente *Iván · Experience Safely Events*.
+9. FORMATO DE SALIDA: Responde ÚNICAMENTE con un JSON válido:
 {
   "text": ["Bloque principal corto y claro...", "Cierre breve con llamada a la acción o pregunta de 1 línea"]
 }
@@ -638,12 +644,12 @@ function formatQuickInfoMessage(event, lang, apiBase, topic = "welcome") {
   if (topic === "receipt") {
     return lang === "en"
       ? [
-          `Thanks for sharing your payment receipt! ✅ I've logged it for our *${event.title}* concierge team.`,
-          `A team member will verify it shortly and send your approved *QR Pass* right here on WhatsApp. If you have your reservation name or ID, feel free to share it.`,
+          `Thanks for sharing your payment receipt / screenshot! ✅ I've logged it for *${event.title}*.`,
+          `We will verify it in the system and as soon as your payment reflects, we'll send your *QR Ticket(s)* by *email and WhatsApp*. If you haven't shared your reservation name or folio yet, please send it here.`,
         ]
       : [
-          `¡Recibido! 🙌 Gracias por enviar tu comprobante para *${event.title}*.`,
-          `Nuestro equipo concierge lo validará en breve para confirmar tu lugar y enviarte tu *Pase QR* por este mismo WhatsApp. Si aún no nos pasaste tu nombre o ID de solicitud, compártemelo por aquí.`,
+          `¡Recibido! 🙌 Gracias por enviar tu comprobante / captura para *${event.title}*.`,
+          `Lo vamos a revisar en el sistema y *apenas se vea reflejado el pago* te enviamos tu(s) *boleto(s) QR* por *correo electrónico y WhatsApp*. Si aún no nos pasaste tu nombre o folio de reserva, compártemelo por aquí.`,
         ];
   }
 

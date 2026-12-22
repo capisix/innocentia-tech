@@ -95,13 +95,52 @@ const EVENTS_START_HOUR = Math.min(23, Math.max(0, Number(process.env.EVENTS_STA
 const EVENTS_END_HOUR = Math.min(24, Math.max(0, Number(process.env.EVENTS_END_HOUR ?? 24)));
 const EVENTS_HUMAN_PAUSE_MINUTES = Math.max(0, Number(process.env.EVENTS_HUMAN_PAUSE_MINUTES ?? 20));
 const EVENTS_QUEUE_PATH = path.join(AUTH_DIR, "events-scheduled-queue.json");
+const EVENTS_SESSIONS_PATH = path.join(AUTH_DIR, "events-sessions.json");
 const EVENT_SESSION_TTL_MS = 48 * 60 * 60 * 1000;
 
-const eventChatSessions = new Map(); // remoteJid -> lastEventInteractionMs
-const eventSessionHistories = new Map(); // remoteJid -> [{ sender, text }]
-const eventHumanPausedUntil = new Map(); // remoteJid -> timestampMs
+const eventChatSessions = new Map(); // any identity key (jid / remoteJidAlt / lid / phone10:XXXXXXXXXX) -> lastEventInteractionMs
+const eventSessionHistories = new Map(); // canonical session key -> [{ sender, text }]
+const eventHumanPausedUntil = new Map(); // any identity key -> timestampMs
 let eventsQueueInterval = null;
 let isProcessingEventsQueue = false;
+
+function loadEventSessions() {
+  const now = Date.now();
+  try {
+    if (fs.existsSync(EVENTS_SESSIONS_PATH)) {
+      const parsed = JSON.parse(fs.readFileSync(EVENTS_SESSIONS_PATH, "utf8"));
+      if (parsed && typeof parsed === "object") {
+        for (const [k, ts] of Object.entries(parsed)) {
+          const num = Number(ts || 0);
+          if (num > 0 && now - num < EVENT_SESSION_TTL_MS) {
+            eventChatSessions.set(k, num);
+          }
+        }
+      }
+    }
+  } catch {
+    // ignore corrupt cache
+  }
+}
+
+function saveEventSessions() {
+  try {
+    const now = Date.now();
+    const out = {};
+    for (const [k, ts] of eventChatSessions.entries()) {
+      if (now - ts < EVENT_SESSION_TTL_MS) {
+        out[k] = ts;
+      } else {
+        eventChatSessions.delete(k);
+      }
+    }
+    fs.writeFileSync(EVENTS_SESSIONS_PATH, JSON.stringify(out, null, 2), "utf8");
+  } catch (err) {
+    console.error("Error guardando events-sessions.json:", err.message);
+  }
+}
+
+loadEventSessions();
 
 // Respuesta inicial programada para el mensaje recibido a las 3:34 AM antes de activar Iván Eventos
 // Ventana segura de 45 min (8:00–8:45 AM Mérida del 22 dic 2026) para evitar reenvíos si Render reinicia después
@@ -229,6 +268,121 @@ function saveEventsQueue(list) {
 
 let eventsScheduledQueue = loadEventsQueue();
 
+// Seed active event sessions from recently sent scheduled replies (survives container restarts)
+for (const item of eventsScheduledQueue) {
+  if (item.status === "sent" && item.sentAt) {
+    const sentMs = Date.parse(item.sentAt);
+    if (Number.isFinite(sentMs) && Date.now() - sentMs < EVENT_SESSION_TTL_MS) {
+      if (item.jid) eventChatSessions.set(item.jid, Math.max(eventChatSessions.get(item.jid) || 0, sentMs));
+      const d10 = normalizeWaPhoneDigits(item.phone || item.jid).slice(-10);
+      if (d10.length === 10) {
+        eventChatSessions.set(`phone10:${d10}`, Math.max(eventChatSessions.get(`phone10:${d10}`) || 0, sentMs));
+      }
+    }
+  }
+}
+
+async function collectEventIdentityKeys(sock, rawIdentifiers = []) {
+  const keys = new Set();
+  const addJidAndPhone = (raw) => {
+    const s = String(raw || "").trim();
+    if (!s) return;
+    keys.add(s);
+    if (!s.endsWith("@lid")) {
+      const digits = normalizeWaPhoneDigits(s);
+      if (digits.length >= 10) {
+        keys.add(`phone10:${digits.slice(-10)}`);
+      }
+    }
+  };
+
+  for (const item of rawIdentifiers) addJidAndPhone(item);
+
+  // Cross-resolve Baileys v7 LID <-> PN mappings so @lid and @s.whatsapp.net ALWAYS share the same session!
+  const lidMap = sock?.signalRepository?.lidMapping;
+  if (lidMap) {
+    const snapshot = [...keys];
+    for (const k of snapshot) {
+      try {
+        if (k.endsWith("@lid") && typeof lidMap.getPNForLID === "function") {
+          const pn = await lidMap.getPNForLID(k);
+          if (pn) addJidAndPhone(pn);
+        } else if (k.endsWith("@s.whatsapp.net") && typeof lidMap.getLIDForPN === "function") {
+          const lid = await lidMap.getLIDForPN(k);
+          if (lid) addJidAndPhone(lid);
+        }
+      } catch {
+        // ignore mapping miss
+      }
+    }
+  }
+
+  return [...keys];
+}
+
+function getLatestEventSessionTs(keys = []) {
+  let latest = 0;
+  for (const k of keys) {
+    const ts = eventChatSessions.get(k) || 0;
+    if (ts > latest) latest = ts;
+  }
+  return latest;
+}
+
+function markEventSessionActive(keys = [], ts = Date.now()) {
+  if (!keys.length) return;
+  for (const k of keys) {
+    eventChatSessions.set(k, ts);
+  }
+  saveEventSessions();
+}
+
+function clearEventSession(keys = []) {
+  for (const k of keys) {
+    eventChatSessions.delete(k);
+  }
+  saveEventSessions();
+}
+
+function getHumanPauseUntil(keys = []) {
+  let latest = 0;
+  for (const k of keys) {
+    const ts = eventHumanPausedUntil.get(k) || 0;
+    if (ts > latest) latest = ts;
+  }
+  return latest;
+}
+
+function setHumanPauseForKeys(keys = [], untilMs) {
+  for (const k of keys) {
+    if (untilMs > 0) eventHumanPausedUntil.set(k, untilMs);
+    else eventHumanPausedUntil.delete(k);
+  }
+}
+
+function extractQuotedMessageText(msg) {
+  const m = msg?.message;
+  if (!m) return "";
+  const ctx =
+    m.extendedTextMessage?.contextInfo ||
+    m.imageMessage?.contextInfo ||
+    m.documentMessage?.contextInfo ||
+    m.ephemeralMessage?.message?.extendedTextMessage?.contextInfo ||
+    m.ephemeralMessage?.message?.imageMessage?.contextInfo ||
+    m.viewOnceMessage?.message?.extendedTextMessage?.contextInfo ||
+    m.viewOnceMessageV2?.message?.extendedTextMessage?.contextInfo;
+  const q = ctx?.quotedMessage;
+  if (!q) return "";
+  return String(
+    q.conversation ||
+      q.extendedTextMessage?.text ||
+      q.imageMessage?.caption ||
+      q.ephemeralMessage?.message?.conversation ||
+      q.ephemeralMessage?.message?.extendedTextMessage?.text ||
+      ""
+  ).trim();
+}
+
 function enqueueEventReply({ jid, phone, incomingMessage, hasImage = false, hasDocument = false, sendAfter, source = "quiet-hours" }) {
   const digits = normalizeWaPhoneDigits(phone || jid);
   const targetJid =
@@ -324,11 +478,21 @@ async function resolveVerifiedEventJid(sock, rawJidOrPhone) {
   return str.includes("@") ? str : `${candidates[0]}@s.whatsapp.net`;
 }
 
-async function sendIvanEventsReply(sock, remoteJid, { message, hasImage = false, hasDocument = false, isSelfChat = false }) {
-  if (!eventSessionHistories.has(remoteJid)) {
-    eventSessionHistories.set(remoteJid, []);
+async function sendIvanEventsReply(
+  sock,
+  remoteJid,
+  { message, hasImage = false, hasDocument = false, isSelfChat = false, identityKeys = null }
+) {
+  const resolvedKeys =
+    Array.isArray(identityKeys) && identityKeys.length > 0
+      ? identityKeys
+      : await collectEventIdentityKeys(sock, [remoteJid]);
+  const historyKey = resolvedKeys.find((k) => k.startsWith("phone10:")) || remoteJid;
+
+  if (!eventSessionHistories.has(historyKey)) {
+    eventSessionHistories.set(historyKey, []);
   }
-  const history = eventSessionHistories.get(remoteJid);
+  const history = eventSessionHistories.get(historyKey);
 
   try {
     await sock.sendPresenceUpdate("composing", remoteJid);
@@ -362,15 +526,15 @@ async function sendIvanEventsReply(sock, remoteJid, { message, hasImage = false,
   }
 
   if (sentOk) {
-    eventChatSessions.set(remoteJid, Date.now());
+    markEventSessionActive(resolvedKeys, Date.now());
     addLog(
       `🎬 Respuesta IVÁN EVENTOS enviada a [${remoteJid}] (${reply.provider}/${reply.model}): ${reply.text[0]?.slice(0, 65)}...`
     );
     history.push({ sender: "user", text: message });
     history.push({ sender: "ivan", text: responseText });
-    if (history.length > 10) eventSessionHistories.set(remoteJid, history.slice(-10));
+    if (history.length > 10) eventSessionHistories.set(historyKey, history.slice(-10));
     if (reply.requestHuman && EVENTS_HUMAN_PAUSE_MINUTES > 0 && !isSelfChat) {
-      eventHumanPausedUntil.set(remoteJid, Date.now() + EVENTS_HUMAN_PAUSE_MINUTES * 60 * 1000);
+      setHumanPauseForKeys(resolvedKeys, Date.now() + EVENTS_HUMAN_PAUSE_MINUTES * 60 * 1000);
       addLog(`👤 Invitado pidió concierge humano en [${remoteJid}]. Iván Eventos pausado ${EVENTS_HUMAN_PAUSE_MINUTES} min.`);
     }
   }
@@ -410,9 +574,9 @@ async function processEventsScheduledQueue() {
         item.source === "manual"
           ? await resolveVerifiedEventJid(currentSock, item.phone || item.jid)
           : item.jid;
+      const itemKeys = await collectEventIdentityKeys(currentSock, [resolvedJid, item.jid, item.phone]);
 
-      const pausedUntil =
-        eventHumanPausedUntil.get(resolvedJid) || eventHumanPausedUntil.get(item.jid) || 0;
+      const pausedUntil = getHumanPauseUntil(itemKeys);
       if (pausedUntil > Date.now()) {
         item.status = "skipped_human";
         saveEventsQueue(eventsScheduledQueue);
@@ -424,6 +588,7 @@ async function processEventsScheduledQueue() {
         message: item.incomingMessage,
         hasImage: item.hasImage,
         hasDocument: item.hasDocument,
+        identityKeys: itemKeys,
       });
 
       if (sentOk) {
@@ -554,7 +719,9 @@ async function getSmartAIResponse(cleanText, history = [], senderPhone = "") {
   }
 
   // 3. Instant response when user picks option 1, 2, 3, or 4
-  if (/^1(\D|$)|p[aá]gina web|cat[aá]logo en l[ií]nea/i.test(lower) && trimmed.length < 35) {
+  // Only match bare single digits ("1", "2", "3", "4") if Innocentia already started a conversation in this chat!
+  const hasAgencyHistory = Array.isArray(history) && history.length > 0;
+  if (((hasAgencyHistory && /^1(\D|$)/.test(lower)) || /p[aá]gina web|cat[aá]logo en l[ií]nea/i.test(lower)) && trimmed.length < 35) {
     return {
       speaker: "IVÁN",
       type: "ivan",
@@ -566,7 +733,7 @@ async function getSmartAIResponse(cleanText, history = [], senderPhone = "") {
     };
   }
 
-  if (/^2(\D|$)|dise[ñn]o de logo|imagen de marca/i.test(lower) && trimmed.length < 35) {
+  if (((hasAgencyHistory && /^2(\D|$)/.test(lower)) || /dise[ñn]o de logo|imagen de marca/i.test(lower)) && trimmed.length < 35) {
     return {
       speaker: "SOFÍA",
       type: "sofia",
@@ -578,7 +745,7 @@ async function getSmartAIResponse(cleanText, history = [], senderPhone = "") {
     };
   }
 
-  if (/^3(\D|$)|sistema o app|punto de venta/i.test(lower) && trimmed.length < 35) {
+  if (((hasAgencyHistory && /^3(\D|$)/.test(lower)) || /sistema o app|punto de venta/i.test(lower)) && trimmed.length < 35) {
     return {
       speaker: "IVÁN",
       type: "ivan",
@@ -590,7 +757,7 @@ async function getSmartAIResponse(cleanText, history = [], senderPhone = "") {
     };
   }
 
-  if (/^4(\D|$)|bot de whatsapp/i.test(lower) && trimmed.length < 35) {
+  if (((hasAgencyHistory && /^4(\D|$)/.test(lower)) || /bot de whatsapp/i.test(lower)) && trimmed.length < 35) {
     return {
       speaker: "IVÁN",
       type: "ivan",
@@ -882,24 +1049,31 @@ async function startWhatsAppBot() {
 
         const myJid = sock.user?.id ? sock.user.id.split(":")[0] + "@s.whatsapp.net" : "";
         const isSelfChat = remoteJid === myJid || (myJid && remoteJid.includes(myJid.replace("@s.whatsapp.net", "")));
+        const contactIdentityKeys = await collectEventIdentityKeys(sock, [
+          remoteJid,
+          msg.key.remoteJidAlt,
+          msg.key.participant,
+          msg.key.participantAlt,
+        ]);
+        const quotedText = extractQuotedMessageText(msg);
 
         // Ignore messages sent by me to OTHER clients, but allow self-chat and all incoming messages from clients
         if (msg.key.fromMe && !isSelfChat) {
           const cmd = cleanText.toLowerCase();
           if (cmd === "/bot" || cmd === "/activar") {
-            eventHumanPausedUntil.delete(remoteJid);
+            setHumanPauseForKeys(contactIdentityKeys, 0);
             addLog(`▶️ Iván Eventos reactivado manualmente para [${remoteJid}].`);
           } else if (cmd === "/pausa" || cmd === "/pausar") {
-            eventHumanPausedUntil.set(remoteJid, Date.now() + 60 * 60 * 1000);
+            setHumanPauseForKeys(contactIdentityKeys, Date.now() + 60 * 60 * 1000);
             addLog(`⏸️ Iván Eventos pausado 60 min para [${remoteJid}].`);
           } else {
             // Cancel any pending scheduled event reply since human already replied
-            const digits10 = normalizeWaPhoneDigits(remoteJid).slice(-10);
+            const digits10 = normalizeWaPhoneDigits(msg.key.remoteJidAlt || remoteJid).slice(-10);
             let canceledAny = false;
             for (const q of eventsScheduledQueue) {
               if (
                 q.status === "pending" &&
-                (q.jid === remoteJid || (digits10 && q.phone.slice(-10) === digits10))
+                (contactIdentityKeys.includes(q.jid) || (digits10 && q.phone.slice(-10) === digits10))
               ) {
                 q.status = "skipped_human";
                 canceledAny = true;
@@ -907,8 +1081,13 @@ async function startWhatsAppBot() {
             }
             if (canceledAny) saveEventsQueue(eventsScheduledQueue);
 
-            if (eventChatSessions.has(remoteJid) && EVENTS_HUMAN_PAUSE_MINUTES > 0) {
-              eventHumanPausedUntil.set(remoteJid, Date.now() + EVENTS_HUMAN_PAUSE_MINUTES * 60 * 1000);
+            // If owner sent an Experience Safely Event link or event info, tag this chat as an Event session too!
+            if (isEventsInquiry(cleanText)) {
+              markEventSessionActive(contactIdentityKeys, Date.now());
+            }
+
+            if (getLatestEventSessionTs(contactIdentityKeys) > 0 && EVENTS_HUMAN_PAUSE_MINUTES > 0) {
+              setHumanPauseForKeys(contactIdentityKeys, Date.now() + EVENTS_HUMAN_PAUSE_MINUTES * 60 * 1000);
               addLog(`👤 Respuesta humana en evento [${remoteJid}]. Iván Eventos pausado ${EVENTS_HUMAN_PAUSE_MINUTES} min.`);
             }
           }
@@ -924,24 +1103,32 @@ async function startWhatsAppBot() {
           }
         }
 
-        addLog(`📩 Mensaje recibido de [${remoteJid}] (fromMe=${msg.key.fromMe}): "${cleanText}"`);
+        addLog(
+          `📩 Mensaje recibido de [${remoteJid}]${
+            msg.key.remoteJidAlt ? ` (alt=${msg.key.remoteJidAlt})` : ""
+          } (fromMe=${msg.key.fromMe}): "${cleanText}"`
+        );
 
         // ---------------------------------------------------------------------
         // ROUTE CHECK: EXPERIENCE SAFELY EVENTS (IVÁN CONCIERGE) vs INNOCENTIA
         // ---------------------------------------------------------------------
-        const lastEventAt = eventChatSessions.get(remoteJid) || 0;
+        const lastEventAt = getLatestEventSessionTs(contactIdentityKeys);
         const inActiveEventSession =
           lastEventAt > 0 && Date.now() - lastEventAt < EVENT_SESSION_TTL_MS;
         const liveEvents = await fetchLiveEvents({ apiBase: EVENTS_API_BASE_URL, onLog: addLog });
         const explicitAgency = isExplicitAgencySwitch(cleanText);
-        const matchesEventTrigger = isEventsInquiry(cleanText, liveEvents);
+        const quotedIsEvents =
+          Boolean(quotedText) &&
+          (/EXPERIENCE SAFELY EVENTS|experiencesafely\.com\/eventos|cinemabeat/i.test(quotedText) ||
+            isEventsInquiry(quotedText, liveEvents));
+        const matchesEventTrigger = quotedIsEvents || isEventsInquiry(cleanText, liveEvents);
 
         if (explicitAgency && inActiveEventSession) {
-          eventChatSessions.delete(remoteJid);
+          clearEventSession(contactIdentityKeys);
         } else if (matchesEventTrigger || inActiveEventSession) {
-          eventChatSessions.set(remoteJid, Date.now());
+          markEventSessionActive(contactIdentityKeys, Date.now());
 
-          const pausedUntil = eventHumanPausedUntil.get(remoteJid) || 0;
+          const pausedUntil = getHumanPauseUntil(contactIdentityKeys);
           if (!isSelfChat && pausedUntil > Date.now()) {
             addLog(`⏸️ Chat de evento [${remoteJid}] en atención humana. Bot pausado.`);
             continue;
@@ -952,6 +1139,7 @@ async function startWhatsAppBot() {
             const nextSend = getNextEventsWindowStart();
             const queued = enqueueEventReply({
               jid: remoteJid,
+              phone: msg.key.remoteJidAlt || remoteJid,
               incomingMessage: cleanText,
               hasImage,
               hasDocument,
@@ -971,6 +1159,7 @@ async function startWhatsAppBot() {
             hasImage,
             hasDocument,
             isSelfChat,
+            identityKeys: contactIdentityKeys,
           });
           continue;
         }
