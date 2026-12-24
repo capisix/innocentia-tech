@@ -20,6 +20,7 @@ import {
   isEventsInquiry,
   isExplicitAgencySwitch,
 } from "./ivan-events-ai.mjs";
+import { createEventsApiHandler } from "./events-backend.mjs";
 
 const AUTH_DIR = path.resolve("./.whatsapp_auth");
 const QR_HTML_PATH = path.resolve("./public/whatsapp-qr.html");
@@ -1348,9 +1349,17 @@ async function startWhatsAppBot() {
 
 let latestQrDataUrl = "";
 
-// Simple HTTP server for Render/Railway health checks, visual QR, and live logs
+// Simple HTTP server for Render/Railway health checks, visual QR, live logs, and Experience Safely Events API
 const PORT = process.env.PORT || 3000;
+const handleEventsApiRequest = createEventsApiHandler({
+  dataDir: AUTH_DIR,
+  onLog: addLog,
+});
 const server = http.createServer(async (req, res) => {
+  if (await handleEventsApiRequest(req, res)) {
+    return;
+  }
+
   const urlPath = (req.url || "/").split("?")[0];
 
   if (urlPath === "/api/events-reservations" && req.method === "GET") {
