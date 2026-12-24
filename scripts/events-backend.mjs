@@ -777,6 +777,9 @@ export function createEventsApiHandler({ dataDir, onLog = console.log }) {
             if (!nextRefundedAt) nextRefundedAt = new Date().toISOString();
           }
 
+          if (body.passCode !== undefined && String(body.passCode).trim()) {
+            existing.passCode = String(body.passCode).trim().toUpperCase();
+          }
           if ((nextStatus === "approved" || nextStatus === "checked_in") && !existing.passCode) {
             existing.passCode = generatePassCode(evt?.slug || "ES");
             existing.approvedAt = new Date().toISOString();
@@ -975,17 +978,30 @@ export function createEventsApiHandler({ dataDir, onLog = console.log }) {
           let checkedInAt = null;
           let checkedInGuests = 0;
 
+          const requestedPassCode =
+            isOrganizer && body.passCode ? String(body.passCode).trim().toUpperCase() : "";
+
           if (isDoorSale) {
             initialStatus = "checked_in";
-            passCode = generatePassCode(evt.slug);
+            passCode = requestedPassCode || generatePassCode(evt.slug);
             approvedAt = new Date().toISOString();
             checkedInAt = approvedAt;
             checkedInGuests = guestsCount;
+          } else if (isOrganizer && body.status && ["pending", "approved", "waitlist", "checked_in"].includes(String(body.status))) {
+            initialStatus = String(body.status);
+            if (initialStatus === "approved" || initialStatus === "checked_in") {
+              passCode = requestedPassCode || generatePassCode(evt.slug);
+              approvedAt = new Date().toISOString();
+            }
+            if (initialStatus === "checked_in") {
+              checkedInAt = approvedAt;
+              checkedInGuests = guestsCount;
+            }
           } else if (isOverCapacity) {
             initialStatus = "waitlist";
           } else if (accessMode === "public" || codeMatches) {
             initialStatus = "approved";
-            passCode = generatePassCode(evt.slug);
+            passCode = requestedPassCode || generatePassCode(evt.slug);
             approvedAt = new Date().toISOString();
           }
 
@@ -997,13 +1013,16 @@ export function createEventsApiHandler({ dataDir, onLog = console.log }) {
               : resolvedPricing.effectivePrice;
           const recordedTierName = resolvedPricing.recordedTierName;
           const totalAmount = selectedTier.type === "table" || tableId ? unitPrice : unitPrice * guestsCount;
-          const paymentStatusInitial = isDoorSale
-            ? totalAmount === 0
+          const paymentStatusInitial =
+            isOrganizer && body.paymentStatus && ["pending", "paid", "courtesy"].includes(String(body.paymentStatus))
+              ? String(body.paymentStatus)
+              : isDoorSale
+              ? totalAmount === 0
+                ? "courtesy"
+                : "paid"
+              : totalAmount === 0
               ? "courtesy"
-              : "paid"
-            : totalAmount === 0
-            ? "courtesy"
-            : "pending";
+              : "pending";
 
           const nowIso = new Date().toISOString();
           const newReg = {
