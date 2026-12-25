@@ -438,15 +438,18 @@ export function createEventsApiHandler({ dataDir, onLog = console.log }) {
     };
   }
 
-  function isDoorAuthorized(req, evt) {
-    if (isOrganizerAuthorized(req)) return true;
-    if (!evt) return false;
+  function resolveDoorRole(req, evt) {
+    if (isOrganizerAuthorized(req)) return "admin";
     const provided = String(req.headers["x-door-pin"] || "").trim();
+    if (!provided) return null;
+    if (provided === getOrganizerSecret()) return "admin";
+    if (!evt) return null;
     const expected = String(evt.doorPin || "2612").trim();
-    return Boolean(provided && expected && provided === expected);
+    if (expected && provided === expected) return "portero";
+    return null;
   }
 
-  function computeDoorSummary(evt) {
+  function computeDoorSummary(evt, isAdmin = false) {
     const regs = db.registrations.filter((r) => r.eventId === evt.id);
     const active = regs.filter((r) => r.status === "approved" || r.status === "checked_in");
     const checkedInRegs = regs.filter((r) => r.status === "checked_in");
@@ -458,11 +461,12 @@ export function createEventsApiHandler({ dataDir, onLog = console.log }) {
     const doorCollectedRegs = regs.filter(
       (r) =>
         r.status !== "cancelled" &&
+        r.status !== "rejected" &&
         r.refundStatus !== "refunded" &&
         (r.saleChannel === "door" || Boolean(r.doorCollectedAt))
     );
     const doorSalesGuests = regs
-      .filter((r) => r.saleChannel === "door" && r.status !== "cancelled")
+      .filter((r) => r.saleChannel === "door" && r.status !== "cancelled" && r.status !== "rejected")
       .reduce((acc, r) => acc + Number(r.guestsCount || 1), 0);
     let doorTotalRevenue = 0;
     let doorCashRevenue = 0;
@@ -477,7 +481,8 @@ export function createEventsApiHandler({ dataDir, onLog = console.log }) {
       else if (pm.includes("transfer") || pm.includes("spei")) doorTransferRevenue += amt;
       else doorCashRevenue += amt;
     }
-    return {
+
+    const base = {
       approvedGuests,
       checkedInGuests,
       pendingArrivalGuests: Math.max(0, approvedGuests - checkedInGuests),
@@ -488,6 +493,38 @@ export function createEventsApiHandler({ dataDir, onLog = console.log }) {
       doorCashRevenue,
       doorCardRevenue,
       doorTransferRevenue,
+    };
+
+    if (!isAdmin) return base;
+
+    const validNonCancelled = regs.filter((r) => r.status !== "cancelled" && r.status !== "rejected" && r.refundStatus !== "refunded");
+    const presalePaidRegs = validNonCancelled.filter(
+      (r) => r.paymentStatus === "paid" && r.saleChannel !== "door" && !r.doorCollectedAt
+    );
+    const presalePaidRevenue = presalePaidRegs.reduce((acc, r) => acc + Number(r.totalAmount || 0), 0);
+    const presalePaidGuests = presalePaidRegs.reduce((acc, r) => acc + Number(r.guestsCount || 1), 0);
+    const courtesyRegs = validNonCancelled.filter((r) => r.paymentStatus === "courtesy");
+    const courtesyGuests = courtesyRegs.reduce((acc, r) => acc + Number(r.guestsCount || 1), 0);
+    const pendingPaymentRevenue = active
+      .filter((r) => r.paymentStatus === "pending")
+      .reduce((acc, r) => acc + Number(r.totalAmount || 0), 0);
+    const pendingApprovalCount = regs.filter((r) => r.status === "pending").length;
+    const cancelledCount = regs.filter((r) => r.status === "cancelled" || r.refundStatus === "refunded").length;
+    const tablesReservedCount = validNonCancelled.filter(
+      (r) => (r.tableLabel || r.tierType === "table") && ["approved", "checked_in", "pending"].includes(r.status)
+    ).length;
+
+    return {
+      ...base,
+      presalePaidRevenue,
+      presalePaidGuests,
+      totalPaidRevenue: presalePaidRevenue + doorTotalRevenue,
+      pendingPaymentRevenue,
+      courtesyGuests,
+      courtesyCount: courtesyRegs.length,
+      pendingApprovalCount,
+      cancelledCount,
+      tablesReservedCount,
     };
   }
 
@@ -613,8 +650,68 @@ export function createEventsApiHandler({ dataDir, onLog = console.log }) {
         return true;
       }
 
-      // 1b. /api/door/:slug/(verify|guests|checkin|walkin) — Dedicated Staff Door App API
-      const doorMatch = pathname.match(/^\/api\/door\/([^/]+)\/(verify|guests|checkin|walkin)$/);
+      // 1b. /api/door/:slug/* — Dedicated Staff Door App (Portero vs Admin Roles)
+      const doorAdminGuestMatch = pathname.match(/^\/api\/door\/([^/]+)\/admin-guest\/([^/]+)$/);
+      if (doorAdminGuestMatch && req.method === "PATCH") {
+        const doorSlug = decodeURIComponent(doorAdminGuestMatch[1]);
+        const targetId = decodeURIComponent(doorAdminGuestMatch[2]);
+        const evt = findEventBySlugOrId(doorSlug);
+        if (!evt) {
+          sendJson(res, { ok: false, error: "Evento no encontrado" }, 404);
+          return true;
+        }
+        const role = resolveDoorRole(req, evt);
+        if (role !== "admin") {
+          sendJson(res, { ok: false, error: "Se requiere autorización de Administrador para editar registros." }, 403);
+          return true;
+        }
+        const reg = db.registrations.find((r) => r.id === targetId && r.eventId === evt.id);
+        if (!reg) {
+          sendJson(res, { ok: false, error: "Registro no encontrado" }, 404);
+          return true;
+        }
+        const body = await readJsonBody(req);
+        if (body.fullName !== undefined && String(body.fullName).trim()) reg.fullName = String(body.fullName).trim();
+        if (body.phone !== undefined) reg.phone = String(body.phone).trim();
+        if (body.email !== undefined) reg.email = String(body.email).trim().toLowerCase();
+        if (body.guestsCount !== undefined) reg.guestsCount = Math.max(1, Math.min(20, Number(body.guestsCount)));
+        if (body.tableLabel !== undefined) reg.tableLabel = String(body.tableLabel).trim();
+        if (body.notes !== undefined) reg.notes = String(body.notes).trim();
+        if (body.totalAmount !== undefined) reg.totalAmount = Math.max(0, Number(body.totalAmount));
+        if (body.paymentMethod !== undefined) reg.paymentMethod = String(body.paymentMethod).trim();
+        if (body.paymentStatus !== undefined) {
+          reg.paymentStatus = String(body.paymentStatus).trim();
+          if (reg.paymentStatus === "courtesy") {
+            reg.totalAmount = 0;
+          }
+        }
+        if (body.status !== undefined) {
+          const nextStatus = String(body.status).trim();
+          if ((nextStatus === "approved" || nextStatus === "checked_in") && !reg.passCode) {
+            reg.passCode = generatePassCode(evt.slug);
+          }
+          if ((nextStatus === "approved" || nextStatus === "checked_in") && !reg.approvedAt) {
+            reg.approvedAt = new Date().toISOString();
+          }
+          if (nextStatus === "checked_in" && !reg.checkedInAt) {
+            reg.checkedInAt = new Date().toISOString();
+            reg.checkedInGuests = Number(reg.guestsCount || 1);
+          }
+          if (nextStatus !== "checked_in") {
+            reg.checkedInAt = null;
+            reg.checkedInGuests = 0;
+          }
+          reg.status = nextStatus;
+        }
+        saveDb(db);
+        onLog(`⚡ Admin Door Edit [${evt.slug}]: ${reg.fullName} (${reg.status} / ${reg.paymentStatus})`);
+        sendJson(res, { ok: true, registration: reg, summary: computeDoorSummary(evt, true) });
+        return true;
+      }
+
+      const doorMatch = pathname.match(
+        /^\/api\/door\/([^/]+)\/(verify|guests|checkin|walkin|admin-cancel|admin-courtesy)$/
+      );
       if (doorMatch) {
         const doorSlug = decodeURIComponent(doorMatch[1]);
         const doorAction = doorMatch[2];
@@ -623,8 +720,10 @@ export function createEventsApiHandler({ dataDir, onLog = console.log }) {
           sendJson(res, { ok: false, error: "Evento no encontrado" }, 404);
           return true;
         }
-        if (!isDoorAuthorized(req, evt)) {
-          sendJson(res, { ok: false, authorized: false, error: "PIN de puerta incorrecto" }, 401);
+        const role = resolveDoorRole(req, evt);
+        const isAdminRole = role === "admin";
+        if (!role) {
+          sendJson(res, { ok: false, authorized: false, error: "PIN o clave incorrecta" }, 401);
           return true;
         }
 
@@ -646,6 +745,7 @@ export function createEventsApiHandler({ dataDir, onLog = console.log }) {
           sendJson(res, {
             ok: true,
             authorized: true,
+            role,
             event: {
               id: evt.id,
               slug: evt.slug,
@@ -654,6 +754,8 @@ export function createEventsApiHandler({ dataDir, onLog = console.log }) {
               eventDate: evt.eventDate,
               startTime: evt.startTime,
               venueName: evt.venueName,
+              venueAddress: evt.venueAddress,
+              mapsUrl: evt.mapsUrl,
               flyerUrl: evt.flyerUrl,
               accentColor: evt.accentColor || "#C41E2E",
               capacity: Number(evt.capacity || 200),
@@ -661,25 +763,30 @@ export function createEventsApiHandler({ dataDir, onLog = console.log }) {
               doorCoverPrice: Number(evt.doorCoverPrice ?? 300),
               tiers: resolvedTiers,
             },
-            summary: computeDoorSummary(evt),
+            summary: computeDoorSummary(evt, isAdminRole),
           });
           return true;
         }
 
         if (doorAction === "guests" && req.method === "GET") {
-          const rank = { approved: 0, checked_in: 1, pending: 2, waitlist: 3 };
+          const rank = { pending: 0, approved: 1, checked_in: 2, waitlist: 3, cancelled: 4 };
           const guests = db.registrations
-            .filter((r) => r.eventId === evt.id && r.status !== "rejected" && r.status !== "cancelled")
+            .filter((r) => {
+              if (r.eventId !== evt.id) return false;
+              if (isAdminRole) return true;
+              return r.status !== "rejected" && r.status !== "cancelled";
+            })
             .sort((a, b) => {
               const ra = rank[a.status] ?? 9;
               const rb = rank[b.status] ?? 9;
               if (ra !== rb) return ra - rb;
-              return String(a.fullName || "").localeCompare(String(b.fullName || ""), "es");
+              return Date.parse(b.createdAt || 0) - Date.parse(a.createdAt || 0);
             })
             .map((r) => ({
               id: r.id,
               fullName: r.fullName,
               phone: r.phone,
+              ...(isAdminRole ? { email: r.email || "", refundStatus: r.refundStatus || "none", cancelReason: r.cancelReason || r.refundReason || "" } : {}),
               tierId: r.tierId,
               tierName: r.tierName,
               tierType: r.tierType,
@@ -701,7 +808,126 @@ export function createEventsApiHandler({ dataDir, onLog = console.log }) {
               notes: r.notes || "",
               createdAt: r.createdAt,
             }));
-          sendJson(res, { ok: true, guests, summary: computeDoorSummary(evt) });
+          sendJson(res, { ok: true, role, guests, summary: computeDoorSummary(evt, isAdminRole) });
+          return true;
+        }
+
+        if (doorAction === "admin-cancel" && req.method === "POST") {
+          const body = await readJsonBody(req);
+          const providedAdminKey = String(body.adminKey || req.headers["x-organizer-key"] || "").trim();
+          const hasAdminAuth = isAdminRole || (providedAdminKey && providedAdminKey === getOrganizerSecret());
+          if (!hasAdminAuth) {
+            sendJson(
+              res,
+              { ok: false, error: "Clave de Administrador incorrecta. Solo el Administrador puede cancelar o quitar registros." },
+              403
+            );
+            return true;
+          }
+          const targetId = String(body.registrationId || "").trim();
+          const reg = db.registrations.find((r) => r.id === targetId && r.eventId === evt.id);
+          if (!reg) {
+            sendJson(res, { ok: false, error: "Registro no encontrado" }, 404);
+            return true;
+          }
+          const reason = String(body.reason || "Anulado con autorización de Administrador").trim();
+          if (body.hardDelete === true && isAdminRole) {
+            db.registrations = db.registrations.filter((r) => r.id !== targetId);
+            saveDb(db);
+            onLog(`🗑️ Admin eliminó registro [${evt.slug}]: ${reg.fullName} (${reg.id})`);
+            sendJson(res, { ok: true, deleted: true, summary: computeDoorSummary(evt, isAdminRole) });
+            return true;
+          }
+          const nowIso = new Date().toISOString();
+          reg.status = "cancelled";
+          reg.checkedInAt = null;
+          reg.checkedInGuests = 0;
+          if (reg.paymentStatus === "paid") {
+            reg.paymentStatus = "refunded";
+            reg.refundStatus = "refunded";
+            reg.refundAmount = Number(reg.totalAmount || 0);
+            reg.refundedAt = nowIso;
+          }
+          reg.refundReason = reason;
+          reg.cancelReason = reason;
+          reg.cancelledBy = "admin";
+          reg.cancelledAt = nowIso;
+          saveDb(db);
+          onLog(`🚫 Cancelación autorizada por Admin [${evt.slug}]: ${reg.fullName} — ${reason}`);
+          sendJson(res, { ok: true, registration: reg, summary: computeDoorSummary(evt, isAdminRole) });
+          return true;
+        }
+
+        if (doorAction === "admin-courtesy" && req.method === "POST") {
+          if (!isAdminRole) {
+            sendJson(res, { ok: false, error: "Solo el Administrador puede crear boletos de cortesía." }, 403);
+            return true;
+          }
+          const body = await readJsonBody(req);
+          const fullName = String(body.fullName || "").trim();
+          const phone = String(body.phone || "").trim();
+          if (!fullName) {
+            sendJson(res, { ok: false, error: "El nombre del invitado es obligatorio." }, 400);
+            return true;
+          }
+          const guestsCount = Math.max(1, Math.min(20, Number(body.guestsCount || 1)));
+          const invitedBy = String(body.invitedBy || "Administrador").trim();
+          const notes = String(body.notes || "Cortesía emitida desde App Admin").trim();
+          const checkInNow = Boolean(body.checkInNow);
+          const tiers = Array.isArray(evt.tiers) ? evt.tiers : [];
+          const defaultTier = tiers.find((t) => t.type !== "table") || tiers[0] || { id: "guest-list", name: "Guest List · Acceso General" };
+          const nowIso = new Date().toISOString();
+          const passCode = generatePassCode(evt.slug);
+
+          const newReg = {
+            id: generateId("reg"),
+            eventId: evt.id,
+            fullName,
+            email: String(body.email || "cortesia@experiencesafely.com").trim().toLowerCase(),
+            phone: phone || "Sin teléfono",
+            instagram: "",
+            guestsCount,
+            tierId: defaultTier.id,
+            tierName: defaultTier.name,
+            tierType: "pass",
+            tableId: "",
+            tableLabel: "",
+            tablePackage: "",
+            unitPrice: 0,
+            totalAmount: 0,
+            paymentMethod: "courtesy",
+            paymentStatus: "courtesy",
+            themeAnswer: "",
+            invitedBy,
+            inviteCodeUsed: "",
+            notes,
+            status: checkInNow ? "checked_in" : "approved",
+            passCode,
+            approvedAt: nowIso,
+            checkedInAt: checkInNow ? nowIso : null,
+            checkedInGuests: checkInNow ? guestsCount : 0,
+            acceptedPolicies: true,
+            acceptedPoliciesAt: nowIso,
+            refundStatus: "none",
+            refundReason: "",
+            refundAmount: 0,
+            refundedAt: null,
+            saleChannel: "courtesy",
+            createdAt: nowIso,
+          };
+          db.registrations.unshift(newReg);
+          saveDb(db);
+          onLog(`🎟️ Cortesía Admin [${evt.slug}]: ${fullName} (${guestsCount} pax) · ${passCode}`);
+          sendJson(
+            res,
+            {
+              ok: true,
+              registration: newReg,
+              event: serializeEventOut(evt, true),
+              summary: computeDoorSummary(evt, true),
+            },
+            201
+          );
           return true;
         }
 
@@ -759,7 +985,7 @@ export function createEventsApiHandler({ dataDir, onLog = console.log }) {
                 reason: "already_checked_in",
                 message: "ESTE PASE YA INGRESÓ ANTERIORMENTE",
                 registration: reg,
-                summary: computeDoorSummary(evt),
+                summary: computeDoorSummary(evt, isAdminRole),
               },
               409
             );
@@ -808,7 +1034,7 @@ export function createEventsApiHandler({ dataDir, onLog = console.log }) {
               amountDue,
               message: `COBRAR $${amountDue.toLocaleString("es-MX")} MXN EN PUERTA ANTES DE DAR ACCESO`,
               registration: reg,
-              summary: computeDoorSummary(evt),
+              summary: computeDoorSummary(evt, isAdminRole),
             });
             return true;
           }
@@ -838,7 +1064,7 @@ export function createEventsApiHandler({ dataDir, onLog = console.log }) {
               ? `COBRADO $${amountDue.toLocaleString("es-MX")} MXN · ACCESO AUTORIZADO`
               : "ACCESO AUTORIZADO — Check-in registrado",
             registration: reg,
-            summary: computeDoorSummary(evt),
+            summary: computeDoorSummary(evt, isAdminRole),
           });
           return true;
         }
@@ -914,7 +1140,7 @@ export function createEventsApiHandler({ dataDir, onLog = console.log }) {
             {
               ok: true,
               registration: newReg,
-              summary: computeDoorSummary(evt),
+              summary: computeDoorSummary(evt, isAdminRole),
             },
             201
           );
