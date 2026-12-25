@@ -355,6 +355,7 @@ const SEED_CINEMABEAT_EVENT = {
   featured: true,
   doorPin: "2612",
   allowDoorSales: true,
+  doorCoverPrice: 300,
   createdAt: "2026-12-21T22:35:00.000Z",
   updatedAt: "2026-12-24T06:00:00.000Z",
 };
@@ -431,6 +432,7 @@ export function createEventsApiHandler({ dataDir, onLog = console.log }) {
     return {
       ...rest,
       allowDoorSales: evt.allowDoorSales !== false,
+      doorCoverPrice: Number(evt.doorCoverPrice ?? 300),
       hasInviteCodes: Array.isArray(inviteCodes) && inviteCodes.length > 0,
       ...(includeSecrets ? { inviteCodes, doorPin: String(doorPin || "2612") } : {}),
     };
@@ -656,6 +658,7 @@ export function createEventsApiHandler({ dataDir, onLog = console.log }) {
               accentColor: evt.accentColor || "#C41E2E",
               capacity: Number(evt.capacity || 200),
               allowDoorSales: evt.allowDoorSales !== false,
+              doorCoverPrice: Number(evt.doorCoverPrice ?? 300),
               tiers: resolvedTiers,
             },
             summary: computeDoorSummary(evt),
@@ -846,29 +849,19 @@ export function createEventsApiHandler({ dataDir, onLog = console.log }) {
             return true;
           }
           const body = await readJsonBody(req);
-          const tierId = String(body.tierId || "").trim();
-          const tiers = Array.isArray(evt.tiers) ? evt.tiers : [];
-          const selectedTier = tiers.find((t) => t.id === tierId) || tiers.find((t) => t.type !== "table") || tiers[0];
-          if (!selectedTier) {
-            sendJson(res, { ok: false, error: "No hay tarifa disponible para cobrar en puerta." }, 400);
-            return true;
-          }
           const guestsCount = Math.max(1, Math.min(20, Number(body.guestsCount || 1)));
-          const paymentMethod = String(body.paymentMethod || "door_cash").trim();
+          const rawMethod = String(body.paymentMethod || "door_cash").trim().toLowerCase();
+          const paymentMethod = rawMethod === "door_card" || rawMethod === "card" || rawMethod === "tarjeta"
+            ? "door_card"
+            : "door_cash";
           const doorCountNow =
             db.registrations.filter((r) => r.eventId === evt.id && r.saleChannel === "door").length + 1;
           const fullName = String(body.fullName || "").trim() || `Cover Puerta #${doorCountNow}`;
           const phone = String(body.phone || "").trim() || "En puerta";
           const notes = String(body.notes || "").trim();
 
-          const stats = computeEventStats(evt.id);
-          const tierUsed = Number(stats.tierUsage[selectedTier.id] || 0);
-          const resolvedPricing = resolveTierPricing(selectedTier, tierUsed, Date.now());
-          const unitPrice =
-            body.customUnitPrice !== undefined && Number(body.customUnitPrice) >= 0
-              ? Number(body.customUnitPrice)
-              : resolvedPricing.effectivePrice;
-          const totalAmount = selectedTier.type === "table" ? unitPrice : unitPrice * guestsCount;
+          const unitPrice = Math.max(0, Number(evt.doorCoverPrice ?? 300));
+          const totalAmount = unitPrice * guestsCount;
           const nowIso = new Date().toISOString();
           const passCode = generatePassCode(evt.slug);
 
@@ -880,9 +873,9 @@ export function createEventsApiHandler({ dataDir, onLog = console.log }) {
             phone,
             instagram: "",
             guestsCount,
-            tierId: selectedTier.id,
-            tierName: resolvedPricing.recordedTierName,
-            tierType: selectedTier.type || "pass",
+            tierId: "door-cover",
+            tierName: `Cover en Puerta ($${unitPrice.toLocaleString("es-MX")})`,
+            tierType: "pass",
             tableId: "",
             tableLabel: "",
             tablePackage: "",
@@ -1553,6 +1546,7 @@ export function createEventsApiHandler({ dataDir, onLog = console.log }) {
           featured: Boolean(body.featured ?? true),
           doorPin: String(body.doorPin || "2612").trim() || "2612",
           allowDoorSales: body.allowDoorSales !== false,
+          doorCoverPrice: Math.max(0, Number(body.doorCoverPrice ?? 300)),
           createdAt: nowIso,
           updatedAt: nowIso,
         };
@@ -1611,6 +1605,7 @@ export function createEventsApiHandler({ dataDir, onLog = console.log }) {
           existing.doorPin = String(body.doorPin).trim();
         }
         if (body.allowDoorSales !== undefined) existing.allowDoorSales = Boolean(body.allowDoorSales);
+        if (body.doorCoverPrice !== undefined) existing.doorCoverPrice = Math.max(0, Number(body.doorCoverPrice));
         existing.updatedAt = new Date().toISOString();
 
         saveDb(db);
