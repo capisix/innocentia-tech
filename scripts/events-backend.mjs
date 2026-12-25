@@ -204,9 +204,9 @@ const SEED_CINEMABEAT_EVENT = {
   inviteCodes: ["CINEMAVIP", "DOHKO", "KPISIX", "TRIBI"],
   capacity: 180,
   lineup: [
-    { name: "Dohko", role: "Resident Icon · Melodic & Indie Dance", setTime: "10:00 PM – 12:00 AM" },
+    { name: "Tribi Tarab", role: "Opening Icon · Deep & Progressive", setTime: "10:00 PM – 12:00 AM" },
     { name: "Kπ Six", role: "Headliner · Cinematic Electronic", setTime: "12:00 AM – 02:00 AM" },
-    { name: "Tribi Tarab", role: "Closing Icon · Deep & Progressive", setTime: "02:00 AM – 04:00 AM" },
+    { name: "Dohko", role: "Closing Icon · Melodic & Indie Dance", setTime: "02:00 AM – 04:00 AM" },
   ],
   tiers: [
     {
@@ -353,6 +353,8 @@ const SEED_CINEMABEAT_EVENT = {
   },
   status: "published",
   featured: true,
+  doorPin: "2612",
+  allowDoorSales: true,
   createdAt: "2026-12-21T22:35:00.000Z",
   updatedAt: "2026-12-24T06:00:00.000Z",
 };
@@ -410,7 +412,7 @@ export function createEventsApiHandler({ dataDir, onLog = console.log }) {
       "Cache-Control": "no-store",
       "Access-Control-Allow-Origin": "*",
       "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
-      "Access-Control-Allow-Headers": "Content-Type, Accept, x-organizer-key, x-bot-key",
+      "Access-Control-Allow-Headers": "Content-Type, Accept, x-organizer-key, x-bot-key, x-door-pin",
     });
     res.end(JSON.stringify(data));
   }
@@ -425,11 +427,65 @@ export function createEventsApiHandler({ dataDir, onLog = console.log }) {
   }
 
   function serializeEventOut(evt, includeSecrets = false) {
-    const { inviteCodes = [], ...rest } = evt;
+    const { inviteCodes = [], doorPin = "2612", ...rest } = evt;
     return {
       ...rest,
+      allowDoorSales: evt.allowDoorSales !== false,
       hasInviteCodes: Array.isArray(inviteCodes) && inviteCodes.length > 0,
-      ...(includeSecrets ? { inviteCodes } : {}),
+      ...(includeSecrets ? { inviteCodes, doorPin: String(doorPin || "2612") } : {}),
+    };
+  }
+
+  function isDoorAuthorized(req, evt) {
+    if (isOrganizerAuthorized(req)) return true;
+    if (!evt) return false;
+    const provided = String(req.headers["x-door-pin"] || "").trim();
+    const expected = String(evt.doorPin || "2612").trim();
+    return Boolean(provided && expected && provided === expected);
+  }
+
+  function computeDoorSummary(evt) {
+    const regs = db.registrations.filter((r) => r.eventId === evt.id);
+    const active = regs.filter((r) => r.status === "approved" || r.status === "checked_in");
+    const checkedInRegs = regs.filter((r) => r.status === "checked_in");
+    const approvedGuests = active.reduce((acc, r) => acc + Number(r.guestsCount || 1), 0);
+    const checkedInGuests = checkedInRegs.reduce(
+      (acc, r) => acc + Number(r.checkedInGuests || r.guestsCount || 1),
+      0
+    );
+    const doorCollectedRegs = regs.filter(
+      (r) =>
+        r.status !== "cancelled" &&
+        r.refundStatus !== "refunded" &&
+        (r.saleChannel === "door" || Boolean(r.doorCollectedAt))
+    );
+    const doorSalesGuests = regs
+      .filter((r) => r.saleChannel === "door" && r.status !== "cancelled")
+      .reduce((acc, r) => acc + Number(r.guestsCount || 1), 0);
+    let doorTotalRevenue = 0;
+    let doorCashRevenue = 0;
+    let doorCardRevenue = 0;
+    let doorTransferRevenue = 0;
+    for (const r of doorCollectedRegs) {
+      const amt = Number(r.doorCollectedAmount ?? r.totalAmount ?? 0);
+      if (r.paymentStatus === "courtesy" || amt <= 0) continue;
+      doorTotalRevenue += amt;
+      const pm = String(r.paymentMethod || "").toLowerCase();
+      if (pm.includes("card") || pm.includes("tarjeta")) doorCardRevenue += amt;
+      else if (pm.includes("transfer") || pm.includes("spei")) doorTransferRevenue += amt;
+      else doorCashRevenue += amt;
+    }
+    return {
+      approvedGuests,
+      checkedInGuests,
+      pendingArrivalGuests: Math.max(0, approvedGuests - checkedInGuests),
+      capacity: Number(evt.capacity || 200),
+      doorSalesGuests,
+      doorCollectedCount: doorCollectedRegs.length,
+      doorTotalRevenue,
+      doorCashRevenue,
+      doorCardRevenue,
+      doorTransferRevenue,
     };
   }
 
@@ -526,6 +582,7 @@ export function createEventsApiHandler({ dataDir, onLog = console.log }) {
       pathname.startsWith("/api/events/") ||
       pathname.startsWith("/api/registrations/") ||
       pathname.startsWith("/api/pass/") ||
+      pathname.startsWith("/api/door/") ||
       pathname === "/api/checkin" ||
       pathname === "/api/organizer/verify";
 
@@ -535,7 +592,7 @@ export function createEventsApiHandler({ dataDir, onLog = console.log }) {
       res.writeHead(204, {
         "Access-Control-Allow-Origin": "*",
         "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
-        "Access-Control-Allow-Headers": "Content-Type, Accept, x-organizer-key, x-bot-key",
+        "Access-Control-Allow-Headers": "Content-Type, Accept, x-organizer-key, x-bot-key, x-door-pin",
       });
       res.end();
       return true;
@@ -551,6 +608,327 @@ export function createEventsApiHandler({ dataDir, onLog = console.log }) {
           return true;
         }
         sendJson(res, { authorized: true });
+        return true;
+      }
+
+      // 1b. /api/door/:slug/(verify|guests|checkin|walkin) — Dedicated Staff Door App API
+      const doorMatch = pathname.match(/^\/api\/door\/([^/]+)\/(verify|guests|checkin|walkin)$/);
+      if (doorMatch) {
+        const doorSlug = decodeURIComponent(doorMatch[1]);
+        const doorAction = doorMatch[2];
+        const evt = findEventBySlugOrId(doorSlug);
+        if (!evt) {
+          sendJson(res, { ok: false, error: "Evento no encontrado" }, 404);
+          return true;
+        }
+        if (!isDoorAuthorized(req, evt)) {
+          sendJson(res, { ok: false, authorized: false, error: "PIN de puerta incorrecto" }, 401);
+          return true;
+        }
+
+        if (doorAction === "verify" && req.method === "POST") {
+          const stats = computeEventStats(evt.id);
+          const resolvedTiers = (Array.isArray(evt.tiers) ? evt.tiers : []).map((t) => {
+            const used = Number(stats.tierUsage[t.id] || 0);
+            const pricing = resolveTierPricing(t, used, Date.now());
+            return {
+              id: t.id,
+              name: t.name,
+              type: t.type || "pass",
+              price: pricing.effectivePrice,
+              basePrice: Number(t.price || 0),
+              maxGuests: Number(t.maxGuests || 10),
+              activePhaseName: pricing.activePhase?.name || null,
+            };
+          });
+          sendJson(res, {
+            ok: true,
+            authorized: true,
+            event: {
+              id: evt.id,
+              slug: evt.slug,
+              title: evt.title,
+              subtitle: evt.subtitle,
+              eventDate: evt.eventDate,
+              startTime: evt.startTime,
+              venueName: evt.venueName,
+              flyerUrl: evt.flyerUrl,
+              accentColor: evt.accentColor || "#C41E2E",
+              capacity: Number(evt.capacity || 200),
+              allowDoorSales: evt.allowDoorSales !== false,
+              tiers: resolvedTiers,
+            },
+            summary: computeDoorSummary(evt),
+          });
+          return true;
+        }
+
+        if (doorAction === "guests" && req.method === "GET") {
+          const rank = { approved: 0, checked_in: 1, pending: 2, waitlist: 3 };
+          const guests = db.registrations
+            .filter((r) => r.eventId === evt.id && r.status !== "rejected" && r.status !== "cancelled")
+            .sort((a, b) => {
+              const ra = rank[a.status] ?? 9;
+              const rb = rank[b.status] ?? 9;
+              if (ra !== rb) return ra - rb;
+              return String(a.fullName || "").localeCompare(String(b.fullName || ""), "es");
+            })
+            .map((r) => ({
+              id: r.id,
+              fullName: r.fullName,
+              phone: r.phone,
+              tierId: r.tierId,
+              tierName: r.tierName,
+              tierType: r.tierType,
+              tableId: r.tableId || "",
+              tableLabel: r.tableLabel || "",
+              tablePackage: r.tablePackage || "",
+              guestsCount: Number(r.guestsCount || 1),
+              totalAmount: Number(r.totalAmount || 0),
+              paymentMethod: r.paymentMethod || "door",
+              paymentStatus: r.paymentStatus || "pending",
+              status: r.status,
+              passCode: r.passCode || null,
+              checkedInAt: r.checkedInAt || null,
+              checkedInGuests: Number(r.checkedInGuests || 0),
+              saleChannel: r.saleChannel || "online",
+              doorCollectedAt: r.doorCollectedAt || null,
+              doorCollectedAmount: r.doorCollectedAmount ?? null,
+              invitedBy: r.invitedBy || "",
+              notes: r.notes || "",
+              createdAt: r.createdAt,
+            }));
+          sendJson(res, { ok: true, guests, summary: computeDoorSummary(evt) });
+          return true;
+        }
+
+        if (doorAction === "checkin" && req.method === "POST") {
+          const body = await readJsonBody(req);
+          const regId = String(body.registrationId || "").trim();
+          const rawCode = String(body.code || body.passCode || "").trim();
+          const confirmPayment = Boolean(body.confirmPayment);
+          const collectMethod = String(body.paymentMethod || "door_cash").trim();
+
+          let reg = null;
+          if (regId) {
+            reg = db.registrations.find((r) => r.id === regId && r.eventId === evt.id) || null;
+          } else if (rawCode) {
+            let extracted = rawCode;
+            const m = rawCode.match(/\/pase\/([A-Za-z0-9_-]+)/i);
+            if (m && m[1]) extracted = m[1];
+            const norm = extracted.trim().toUpperCase();
+            reg =
+              db.registrations.find(
+                (r) => String(r.passCode || "").toUpperCase() === norm || String(r.id).toUpperCase() === norm
+              ) || null;
+          } else {
+            sendJson(res, { valid: false, reason: "missing_code", message: "Escanea un QR o selecciona un invitado." }, 400);
+            return true;
+          }
+
+          if (!reg) {
+            sendJson(
+              res,
+              { valid: false, reason: "not_found", message: `No se encontró ningún pase válido (${rawCode || regId}).` },
+              404
+            );
+            return true;
+          }
+          if (reg.eventId !== evt.id) {
+            const otherEvt = db.events.find((e) => e.id === reg.eventId);
+            sendJson(
+              res,
+              {
+                valid: false,
+                reason: "wrong_event",
+                message: `Este pase pertenece a otro evento: ${otherEvt?.title || "Otro evento"}.`,
+                registration: reg,
+              },
+              400
+            );
+            return true;
+          }
+          if (reg.status === "checked_in") {
+            sendJson(
+              res,
+              {
+                valid: false,
+                reason: "already_checked_in",
+                message: "ESTE PASE YA INGRESÓ ANTERIORMENTE",
+                registration: reg,
+                summary: computeDoorSummary(evt),
+              },
+              409
+            );
+            return true;
+          }
+          if (reg.status === "cancelled" || reg.refundStatus === "refunded") {
+            sendJson(
+              res,
+              {
+                valid: false,
+                reason: "cancelled",
+                message: "PASE CANCELADO O REEMBOLSADO — Acceso denegado",
+                registration: reg,
+              },
+              403
+            );
+            return true;
+          }
+          if (reg.status !== "approved") {
+            const label =
+              reg.status === "pending"
+                ? "Solicitud aún pendiente de aprobación"
+                : reg.status === "waitlist"
+                ? "En lista de espera"
+                : "Invitación rechazada";
+            sendJson(
+              res,
+              {
+                valid: false,
+                reason: "not_approved",
+                message: `Acceso denegado: ${label}.`,
+                registration: reg,
+              },
+              403
+            );
+            return true;
+          }
+
+          const amountDue = Number(reg.totalAmount || 0);
+          const needsPayment = reg.paymentStatus === "pending" && amountDue > 0;
+          if (needsPayment && !confirmPayment) {
+            sendJson(res, {
+              valid: false,
+              needsPayment: true,
+              reason: "payment_required",
+              amountDue,
+              message: `COBRAR $${amountDue.toLocaleString("es-MX")} MXN EN PUERTA ANTES DE DAR ACCESO`,
+              registration: reg,
+              summary: computeDoorSummary(evt),
+            });
+            return true;
+          }
+
+          const nowIso = new Date().toISOString();
+          if (needsPayment && confirmPayment) {
+            reg.paymentStatus = "paid";
+            reg.paymentMethod = collectMethod || "door_cash";
+            reg.doorCollectedAt = nowIso;
+            reg.doorCollectedAmount = amountDue;
+          }
+          reg.status = "checked_in";
+          reg.checkedInAt = nowIso;
+          reg.checkedInGuests = Number(body.guestsCount || reg.guestsCount || 1);
+          saveDb(db);
+          onLog(
+            `🚪 Puerta Check-In [${evt.slug}]: ${reg.fullName} (${reg.checkedInGuests} pax)${
+              needsPayment ? ` · Cobrado $${amountDue} (${reg.paymentMethod})` : ""
+            }`
+          );
+          sendJson(res, {
+            valid: true,
+            reason: "checked_in",
+            paymentCollected: needsPayment,
+            amountCollected: needsPayment ? amountDue : 0,
+            message: needsPayment
+              ? `COBRADO $${amountDue.toLocaleString("es-MX")} MXN · ACCESO AUTORIZADO`
+              : "ACCESO AUTORIZADO — Check-in registrado",
+            registration: reg,
+            summary: computeDoorSummary(evt),
+          });
+          return true;
+        }
+
+        if (doorAction === "walkin" && req.method === "POST") {
+          if (evt.allowDoorSales === false) {
+            sendJson(res, { ok: false, error: "La venta en puerta está desactivada para este evento." }, 403);
+            return true;
+          }
+          const body = await readJsonBody(req);
+          const tierId = String(body.tierId || "").trim();
+          const tiers = Array.isArray(evt.tiers) ? evt.tiers : [];
+          const selectedTier = tiers.find((t) => t.id === tierId) || tiers.find((t) => t.type !== "table") || tiers[0];
+          if (!selectedTier) {
+            sendJson(res, { ok: false, error: "No hay tarifa disponible para cobrar en puerta." }, 400);
+            return true;
+          }
+          const guestsCount = Math.max(1, Math.min(20, Number(body.guestsCount || 1)));
+          const paymentMethod = String(body.paymentMethod || "door_cash").trim();
+          const doorCountNow =
+            db.registrations.filter((r) => r.eventId === evt.id && r.saleChannel === "door").length + 1;
+          const fullName = String(body.fullName || "").trim() || `Cover Puerta #${doorCountNow}`;
+          const phone = String(body.phone || "").trim() || "En puerta";
+          const notes = String(body.notes || "").trim();
+
+          const stats = computeEventStats(evt.id);
+          const tierUsed = Number(stats.tierUsage[selectedTier.id] || 0);
+          const resolvedPricing = resolveTierPricing(selectedTier, tierUsed, Date.now());
+          const unitPrice =
+            body.customUnitPrice !== undefined && Number(body.customUnitPrice) >= 0
+              ? Number(body.customUnitPrice)
+              : resolvedPricing.effectivePrice;
+          const totalAmount = selectedTier.type === "table" ? unitPrice : unitPrice * guestsCount;
+          const nowIso = new Date().toISOString();
+          const passCode = generatePassCode(evt.slug);
+
+          const newReg = {
+            id: generateId("reg"),
+            eventId: evt.id,
+            fullName,
+            email: "puerta@experiencesafely.com",
+            phone,
+            instagram: "",
+            guestsCount,
+            tierId: selectedTier.id,
+            tierName: resolvedPricing.recordedTierName,
+            tierType: selectedTier.type || "pass",
+            tableId: "",
+            tableLabel: "",
+            tablePackage: "",
+            unitPrice,
+            totalAmount,
+            paymentMethod,
+            paymentStatus: totalAmount === 0 ? "courtesy" : "paid",
+            themeAnswer: "",
+            invitedBy: "Taquilla Puerta",
+            inviteCodeUsed: "",
+            notes: notes || "Registro y cobro directo en puerta",
+            status: "checked_in",
+            passCode,
+            approvedAt: nowIso,
+            checkedInAt: nowIso,
+            checkedInGuests: guestsCount,
+            doorCollectedAt: nowIso,
+            doorCollectedAmount: totalAmount,
+            acceptedPolicies: true,
+            acceptedPoliciesAt: nowIso,
+            refundStatus: "none",
+            refundReason: "",
+            refundAmount: 0,
+            refundedAt: null,
+            saleChannel: "door",
+            createdAt: nowIso,
+          };
+
+          db.registrations.unshift(newReg);
+          saveDb(db);
+          onLog(
+            `💵 Cobro en puerta [${evt.slug}]: ${fullName} · ${guestsCount} pax · $${totalAmount} MXN (${paymentMethod})`
+          );
+          sendJson(
+            res,
+            {
+              ok: true,
+              registration: newReg,
+              summary: computeDoorSummary(evt),
+            },
+            201
+          );
+          return true;
+        }
+
+        sendJson(res, { ok: false, error: "Método no permitido" }, 405);
         return true;
       }
 
@@ -1173,6 +1551,8 @@ export function createEventsApiHandler({ dataDir, onLog = console.log }) {
           floorplan: body.floorplan && typeof body.floorplan === "object" ? body.floorplan : {},
           status: String(body.status || "published"),
           featured: Boolean(body.featured ?? true),
+          doorPin: String(body.doorPin || "2612").trim() || "2612",
+          allowDoorSales: body.allowDoorSales !== false,
           createdAt: nowIso,
           updatedAt: nowIso,
         };
@@ -1227,6 +1607,10 @@ export function createEventsApiHandler({ dataDir, onLog = console.log }) {
         if (body.floorplan && typeof body.floorplan === "object") existing.floorplan = body.floorplan;
         if (body.status !== undefined) existing.status = String(body.status);
         if (body.featured !== undefined) existing.featured = Boolean(body.featured);
+        if (body.doorPin !== undefined && String(body.doorPin).trim()) {
+          existing.doorPin = String(body.doorPin).trim();
+        }
+        if (body.allowDoorSales !== undefined) existing.allowDoorSales = Boolean(body.allowDoorSales);
         existing.updatedAt = new Date().toISOString();
 
         saveDb(db);
