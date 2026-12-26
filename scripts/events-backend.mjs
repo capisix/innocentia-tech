@@ -1475,6 +1475,14 @@ export function createEventsApiHandler({ dataDir, onLog = console.log }) {
             sendJson(res, { error: "Evento no encontrado o cerrado" }, 404);
             return true;
           }
+          if (evt.salesSuspended && !isOrganizer) {
+            sendJson(
+              res,
+              { error: evt.suspensionNotice || "La venta de boletos para este evento se encuentra temporalmente suspendida." },
+              403
+            );
+            return true;
+          }
           const body = await readJsonBody(req);
           const fullName = String(body.fullName || "").trim();
           const email = String(body.email || "").trim().toLowerCase();
@@ -1770,6 +1778,8 @@ export function createEventsApiHandler({ dataDir, onLog = console.log }) {
           floorplan: body.floorplan && typeof body.floorplan === "object" ? body.floorplan : {},
           status: String(body.status || "published"),
           featured: Boolean(body.featured ?? true),
+          salesSuspended: Boolean(body.salesSuspended ?? false),
+          suspensionNotice: String(body.suspensionNotice || ""),
           doorPin: String(body.doorPin || "2612").trim() || "2612",
           allowDoorSales: body.allowDoorSales !== false,
           doorCoverPrice: Math.max(0, Number(body.doorCoverPrice ?? 300)),
@@ -1827,6 +1837,8 @@ export function createEventsApiHandler({ dataDir, onLog = console.log }) {
         if (body.floorplan && typeof body.floorplan === "object") existing.floorplan = body.floorplan;
         if (body.status !== undefined) existing.status = String(body.status);
         if (body.featured !== undefined) existing.featured = Boolean(body.featured);
+        if (body.salesSuspended !== undefined) existing.salesSuspended = Boolean(body.salesSuspended);
+        if (body.suspensionNotice !== undefined) existing.suspensionNotice = String(body.suspensionNotice);
         if (body.doorPin !== undefined && String(body.doorPin).trim()) {
           existing.doorPin = String(body.doorPin).trim();
         }

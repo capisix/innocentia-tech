@@ -1405,6 +1405,54 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
+  if (urlPath === "/api/events-send-direct" && req.method === "POST") {
+    const expectedKey = process.env.BOT_ADMIN_KEY || process.env.EVENTS_ORGANIZER_KEY || "nohayimposible2026";
+    const providedKey = req.headers["x-bot-key"] || req.headers["x-organizer-key"] || "";
+    if (providedKey !== expectedKey) {
+      res.writeHead(401, { "Content-Type": "application/json; charset=utf-8" });
+      res.end(JSON.stringify({ ok: false, error: "No autorizado" }));
+      return;
+    }
+
+    let rawBody = "";
+    for await (const chunk of req) {
+      rawBody += chunk;
+      if (rawBody.length > 50_000) break;
+    }
+
+    try {
+      const payload = JSON.parse(rawBody || "{}");
+      const phone = String(payload.phone || "").trim();
+      const text = String(payload.text || "").trim();
+      const pauseHours = Math.max(0, Number(payload.pauseHours ?? 48));
+      if (!phone || !text) {
+        res.writeHead(400, { "Content-Type": "application/json; charset=utf-8" });
+        res.end(JSON.stringify({ ok: false, error: "Los campos 'phone' y 'text' son obligatorios" }));
+        return;
+      }
+      if (!isWhatsAppConnected || !currentSock) {
+        res.writeHead(503, { "Content-Type": "application/json; charset=utf-8" });
+        res.end(JSON.stringify({ ok: false, error: "WhatsApp no está conectado en este momento" }));
+        return;
+      }
+      const activeSock = currentSock;
+      const resolvedJid = await resolveVerifiedEventJid(activeSock, phone);
+      await activeSock.sendMessage(resolvedJid, { text });
+      const keys = await collectEventIdentityKeys(activeSock, [resolvedJid, phone]);
+      markEventSessionActive(keys, Date.now());
+      if (pauseHours > 0) {
+        setHumanPauseForKeys(keys, Date.now() + pauseHours * 60 * 60 * 1000);
+      }
+      addLog(`📩 Mensaje directo enviado a [${resolvedJid}] (bot pausado ${pauseHours}h para atención humana).`);
+      res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
+      res.end(JSON.stringify({ ok: true, jid: resolvedJid, pausedHours: pauseHours }));
+    } catch (err) {
+      res.writeHead(500, { "Content-Type": "application/json; charset=utf-8" });
+      res.end(JSON.stringify({ ok: false, error: err?.message || String(err) }));
+    }
+    return;
+  }
+
   if (urlPath === "/api/events-send-now" && req.method === "POST") {
     const expectedKey = process.env.BOT_ADMIN_KEY || process.env.EVENTS_ORGANIZER_KEY || "nohayimposible2026";
     const providedKey = req.headers["x-bot-key"] || "";
