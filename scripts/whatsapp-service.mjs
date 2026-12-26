@@ -1417,7 +1417,7 @@ const server = http.createServer(async (req, res) => {
     let rawBody = "";
     for await (const chunk of req) {
       rawBody += chunk;
-      if (rawBody.length > 50_000) break;
+      if (rawBody.length > 5_000_000) break;
     }
 
     try {
@@ -1471,7 +1471,7 @@ const server = http.createServer(async (req, res) => {
     let rawBody = "";
     for await (const chunk of req) {
       rawBody += chunk;
-      if (rawBody.length > 50_000) break;
+      if (rawBody.length > 5_000_000) break;
     }
 
     try {
