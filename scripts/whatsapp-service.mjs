@@ -1437,7 +1437,13 @@ const server = http.createServer(async (req, res) => {
       }
       const activeSock = currentSock;
       const resolvedJid = await resolveVerifiedEventJid(activeSock, phone);
-      await activeSock.sendMessage(resolvedJid, { text });
+      const imageBase64 = String(payload.imageBase64 || "").trim();
+      if (imageBase64) {
+        const imgBuf = Buffer.from(imageBase64, "base64");
+        await activeSock.sendMessage(resolvedJid, { image: imgBuf, caption: text });
+      } else {
+        await activeSock.sendMessage(resolvedJid, { text });
+      }
       const keys = await collectEventIdentityKeys(activeSock, [resolvedJid, phone]);
       markEventSessionActive(keys, Date.now());
       if (pauseHours > 0) {
